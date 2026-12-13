@@ -1,0 +1,68 @@
+
+<section class="teams-page">
+
+  <!-- Page Header -->
+  <section class="page-header">
+    <p>THE CONSTRUCTORS</p>
+    <h1>FORMULA 1 TEAMS</h1>
+    <p>
+      Explore the teams competing in Formula 1,
+      their drivers, and their racing history.
+    </p>
+  </section>
+
+  <!-- Search and Filters -->
+  <section class="teams-controls">
+    <h2>FIND YOUR TEAM</h2>
+
+    <div class="search-box">
+      <label for="team-search">Search Teams</label>
+      <input type="search" id="team-search" placeholder="Enter team name..." [(ngModel)]="search" (ngModelChange)="page = 1; searchSoon()">
+    </div>
+
+    <div class="filter-box">
+      <label for="team-country">Filter by Country</label>
+      <select id="team-country" [(ngModel)]="country" (ngModelChange)="page = 1; load()">
+        <option value="">All Countries</option>
+        @for (option of countries(); track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  @if (list.error()) {
+    <section class="no-results" role="alert">
+      <h2>Could not load teams</h2>
+      <p>{{ list.error() }}</p>
+      <button type="button" (click)="load()">Try again</button>
+    </section>
+  } @else if (list.loading() && list.items().length === 0) {
+    <p class="loading" role="status">Loading teams...</p>
+  } @else if (list.total() > 0) {
+    <section class="teams-list">
+      <h2>THE GRID</h2>
+      <p role="status">{{ list.total() }} results</p>
+
+      <div class="teams-grid">
+        @for (item of list.items(); track item.id) {
+        <article class="team-card">
+          @if (item.imageUrl) { <img class="card-logo" [src]="item.imageUrl" [alt]="item.name" loading="lazy"> }
+          <h3>{{ item.name }}</h3>
+          <p>Country: {{ item.country }}</p>
+          <p>Drivers: {{ driversOf(item.name) }}</p>
+          <a [routerLink]="['/teams', item.id]" [attr.aria-label]="'View Team: ' + item.name">View Team</a>
+        </article>
+        }
+      </div>
+
+      <app-pagination [page]="page" [total]="list.total()" [size]="size" (pageChange)="page = $event; load()" />
+    </section>
+  } @else {
+    <section class="no-results">
+      <h2>No Teams Found</h2>
+      <p>Try another team name or country.</p>
+    </section>
+  }
+
+</section>

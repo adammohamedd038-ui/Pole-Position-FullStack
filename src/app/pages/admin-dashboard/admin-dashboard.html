@@ -1,0 +1,99 @@
+<div class="dashboard">
+
+  <div class="dashboard-header">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p>Welcome to Pole Position Management System</p>
+    </div>
+    <span class="admin-badge">{{ auth.isAdmin() ? 'Administrator' : 'Staff' }}</span>
+  </div>
+
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+
+  <!-- Statistics -->
+  <div class="stats-grid">
+
+    @for (stat of stats(); track stat.title) {
+      <div class="stat-card">
+        <div class="stat-icon" aria-hidden="true">{{ stat.icon }}</div>
+        <div>
+          <h2>{{ stat.value }}</h2>
+          <p>{{ stat.title }}</p>
+        </div>
+      </div>
+    }
+
+  </div>
+
+  <!-- Main Content -->
+  <div class="content-grid">
+
+    <section class="panel">
+      <h2>Recent Races</h2>
+
+      @for (race of data()?.recentRaces ?? []; track race.id) {
+        <div class="race-row">
+          <div>
+            <h3>{{ race.name }}</h3>
+            <p>{{ race.date | date: 'mediumDate' }}</p>
+          </div>
+          <span [class.completed]="status(race.date) === 'Completed'" [class.upcoming]="status(race.date) === 'Upcoming'">
+            {{ status(race.date) }}
+          </span>
+        </div>
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Recent Activities</h2>
+      @for (activity of data()?.recentActivity ?? []; track $index) {
+        <div class="activity">
+          <span class="activity-dot" aria-hidden="true"></span>
+          <p>{{ activity.text }}@if (activity.user) { <small> · {{ activity.user }}</small> }</p>
+        </div>
+      } @empty {
+        <p>No changes yet. Edits made in Quick Management appear here.</p>
+      }
+    </section>
+
+  </div>
+
+  <div class="charts-grid">
+    <section class="panel">
+      <h2>Races by Status</h2>
+      <div class="chart-box">
+        <canvas #raceChart role="img" [attr.aria-label]="completed() + ' completed races, ' + upcoming() + ' upcoming'"></canvas>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Constructor Points</h2>
+      <div class="chart-box">
+        <canvas #teamChart role="img" aria-label="Bar chart of constructor points. Full numbers are in the standings on the home page."></canvas>
+      </div>
+    </section>
+  </div>
+
+  <!-- Management -->
+  <section class="panel management">
+    <h2>Quick Management</h2>
+
+    <div class="management-grid">
+      <a routerLink="/admin/manage/drivers">Manage Drivers</a>
+      <a routerLink="/admin/manage/teams">Manage Teams</a>
+      <a routerLink="/admin/manage/races">Manage Races</a>
+      <a routerLink="/admin/manage/circuits">Manage Circuits</a>
+    </div>
+  </section>
+
+  @if (auth.isAdmin()) {
+    <section class="panel management">
+      <h2>Background Jobs</h2>
+      <p>Race reminder for the next race on the calendar (the soonest race today or later). It always posts the live notice; email follows MAIL_MODE in .env (off by default). Running it again never repeats a race that was already announced.</p>
+      <button type="button" (click)="runReminders()" [disabled]="jobBusy()">
+        {{ jobBusy() ? 'Running...' : 'Run race reminder job now' }}
+      </button>
+      <p role="status">{{ jobResult() }}</p>
+    </section>
+  }
+
+</div>

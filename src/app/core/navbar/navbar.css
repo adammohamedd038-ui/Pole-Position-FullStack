@@ -1,0 +1,136 @@
+
+:host {
+  display: block;
+}
+
+.navbar {
+  min-height: 76px;
+  padding: 0 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  background: #111114;
+  border-bottom: 1px solid #303035;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.logo-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  background: #e10600;
+  color: #ffffff;
+  font-size: 36px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  border-radius: 5px;
+  transform: skewX(-8deg);
+}
+
+.brand-name {
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.nav-links,
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.nav-links a,
+.login-link {
+  color: #c8c8ce;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active,
+.login-link:hover {
+  color: #ffffff;
+}
+
+.nav-links a.active {
+  border-bottom: 2px solid #e10600;
+  padding-bottom: 7px;
+}
+
+.signup-button {
+  padding: 11px 18px;
+  border-radius: 5px;
+  background: #d00500;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 0.2s ease;
+}
+
+.signup-button:hover {
+  background: #b80500;
+}
+
+@media (max-width: 1000px) {
+  .navbar {
+    padding: 18px 5%;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .nav-links a {
+    white-space: nowrap;
+  }
+
+  .nav-actions {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand-name {
+    font-size: 13px;
+    letter-spacing: 1.5px;
+  }
+
+  .nav-links {
+    gap: 20px;
+  }
+
+  .signup-button {
+    padding: 9px 12px;
+  }
+}
+
+.user-name { color: #c8c8ce; font-size: 14px; }
+
+@media (max-width: 480px) {
+  .user-name { display: none; }
+}

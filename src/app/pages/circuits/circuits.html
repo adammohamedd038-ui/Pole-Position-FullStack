@@ -1,0 +1,88 @@
+
+<section class="circuits-page">
+
+  <!-- Page Header -->
+  <section class="page-header">
+    <p>THE HOME OF RACING</p>
+    <h1>FORMULA 1 CIRCUITS</h1>
+    <p>
+      Discover the legendary circuits of Formula 1,
+      from historic tracks to modern racing destinations.
+    </p>
+  </section>
+
+  <!-- Search and Filters -->
+  <section class="circuits-controls">
+    <h2>EXPLORE CIRCUITS</h2>
+
+    <div class="search-box">
+      <label for="circuit-search">Search Circuits</label>
+      <input type="search" id="circuit-search" placeholder="Enter circuit name..." [(ngModel)]="search" (ngModelChange)="page = 1; searchSoon()">
+    </div>
+
+    <div class="filter-box">
+      <label for="circuit-season">Filter by Season</label>
+      <select id="circuit-season" [(ngModel)]="season" (ngModelChange)="seasonChanged()">
+        <option [ngValue]="''">All Seasons</option>
+        @for (year of seasons(); track year) {
+          <option [ngValue]="year">{{ year }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="circuit-country">Filter by Country</label>
+      <select id="circuit-country" [(ngModel)]="country" (ngModelChange)="page = 1; load()">
+        <option value="">All Countries</option>
+        @for (option of countries(); track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="circuit-type">Filter by Type</label>
+      <select id="circuit-type" [(ngModel)]="type" (ngModelChange)="page = 1; load()">
+        <option value="">All Types</option>
+        @for (option of types(); track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  @if (list.error()) {
+    <section class="no-results" role="alert">
+      <h2>Could not load circuits</h2>
+      <p>{{ list.error() }}</p>
+      <button type="button" (click)="load()">Try again</button>
+    </section>
+  } @else if (list.loading() && list.items().length === 0) {
+    <p class="loading" role="status">Loading circuits...</p>
+  } @else if (list.total() > 0) {
+    <section class="circuits-list">
+      <h2>FEATURED CIRCUITS</h2>
+      <p role="status">{{ list.total() }} results</p>
+
+      <div class="circuits-grid">
+        @for (item of list.items(); track item.id) {
+        <article class="circuit-card">
+          @if (item.imageUrl) { <img class="card-photo" [src]="item.imageUrl" [alt]="item.name" loading="lazy"> }
+          <h3>{{ item.name }}</h3>
+          <p>Location: {{ item.location }}</p>
+          <p>Type: {{ item.type }}</p>
+          <a [routerLink]="['/circuits', item.id]" [attr.aria-label]="'View Circuit: ' + item.name">View Circuit</a>
+        </article>
+        }
+      </div>
+
+      <app-pagination [page]="page" [total]="list.total()" [size]="size" (pageChange)="page = $event; load()" />
+    </section>
+  } @else {
+    <section class="no-results">
+      <h2>No Circuits Found</h2>
+      <p>Try another circuit name or filter.</p>
+    </section>
+  }
+
+</section>

@@ -1,0 +1,98 @@
+<section class="manage">
+  <p><a routerLink="/admin-dashboard">Back to Dashboard</a></p>
+
+    <h1>Manage {{ kind }}</h1>
+    <nav class="tabs" aria-label="Collections">
+      @for (k of kinds; track k) {
+        <a [routerLink]="['/admin/manage', k]" [attr.aria-current]="k === kind ? 'page' : null">{{ k }}</a>
+      }
+    </nav>
+
+    <form class="panel" (ngSubmit)="submit()" novalidate>
+      <h2>{{ item.id ? 'Edit item' : 'Add new item' }}</h2>
+      <div class="fields">
+        @for (f of fields; track kind + f.key) {
+          <div>
+            <label [for]="f.key">{{ f.label }}</label>
+            @if (f.type === 'number') {
+              <input [id]="f.key" [name]="f.key" type="number" min="0" [(ngModel)]="item[f.key]">
+            } @else {
+              <input [id]="f.key" [name]="f.key" [type]="f.type" maxlength="80" [(ngModel)]="item[f.key]">
+            }
+          </div>
+        }
+      </div>
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      <div class="image-field">
+        <label for="manage-image">Picture</label>
+        <div class="image-row">
+          @if (imageUrl()) {
+            <img class="preview" [src]="imageUrl()" alt="Current picture">
+          } @else {
+            <span class="no-image">No picture yet</span>
+          }
+          <input #imageInput id="manage-image" type="file" accept="image/png,image/jpeg,image/gif,image/webp" (change)="pickImage(imageInput)">
+        </div>
+        <p class="hint">PNG, JPEG, GIF or WEBP up to 2MB. {{ item.id ? 'It is saved when you press Save changes.' : 'It is uploaded right after the new item is added.' }}</p>
+      </div>
+      <button type="submit" [disabled]="busy()">{{ item.id ? 'Save changes' : 'Add' }}</button>
+      @if (item.id) { <button type="button" class="secondary" (click)="clear()">Cancel</button> }
+      <p role="status">{{ message() }}</p>
+    </form>
+
+    @if (seasonal) {
+      <div class="season-filter">
+        <label for="manage-season">Season</label>
+        <select id="manage-season" [(ngModel)]="season" (ngModelChange)="seasonChanged()">
+          @if (kind === 'circuits') { <option value="">All Seasons</option> }
+          @for (year of seasons(); track year) { <option [value]="year">{{ year }}</option> }
+        </select>
+        <p class="hint">
+          @if (kind === 'races') {
+            The season of a race comes from its date.
+          } @else {
+            A circuit is listed in a season when it has a race in that season.
+          }
+        </p>
+      </div>
+    }
+
+    <label for="manage-search">Search by name</label>
+    <input id="manage-search" type="search" [(ngModel)]="search" (ngModelChange)="page = 1; searchSoon()">
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Items table">
+      <table>
+        <thead>
+          <tr>
+            @for (f of fields; track f.key) { <th scope="col">{{ f.label }}</th> }
+            <th scope="col">Picture</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of list.items(); track row.id) {
+            <tr>
+              @for (f of fields; track f.key) { <td>{{ row[f.key] }}</td> }
+              <td>
+                @if (row.imageUrl) {
+                  <img class="thumb" [src]="row.imageUrl" [alt]="'Picture of ' + row.name">
+                } @else {
+                  <span class="no-image">-</span>
+                }
+              </td>
+              <td class="actions">
+                <button type="button" (click)="edit(row)" [attr.aria-label]="'Edit ' + row.name">Edit</button>
+                @if (auth.isAdmin()) {
+                  <button type="button" class="secondary" (click)="remove(row)" [attr.aria-label]="'Delete ' + row.name">Delete</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="fields.length + 2">{{ list.loading() ? 'Loading...' : list.error() || 'No items found.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination [page]="page" [total]="list.total()" [size]="size" (pageChange)="page = $event; load()" />
+</section>

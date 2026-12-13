@@ -1,0 +1,43 @@
+
+<nav class="navbar" aria-label="Main">
+  <a class="brand" routerLink="/">
+  <span class="logo-mark" aria-hidden="true">P</span>
+  <span class="brand-name">POLE POSITION</span>
+</a>
+
+  <div class="nav-links">
+    <a routerLink="/" routerLinkActive="active"
+       [routerLinkActiveOptions]="{ exact: true }">
+      Home
+    </a>
+
+    <a routerLink="/drivers" routerLinkActive="active">
+      Drivers
+    </a>
+
+    <a routerLink="/teams" routerLinkActive="active">
+      Teams
+    </a>
+
+    <a routerLink="/races" routerLinkActive="active">
+      Races
+    </a>
+
+    <a routerLink="/circuits" routerLinkActive="active">
+      Circuits
+    </a>
+    <a routerLink="/news" routerLinkActive="active">News</a>
+    @if (auth.user) { <a routerLink="/favorites" routerLinkActive="active">Favorites</a> }
+    @if (auth.isStaff()) { <a routerLink="/admin-dashboard" routerLinkActive="active">Dashboard</a> }
+  </div>
+
+  <div class="nav-actions">
+    @if (auth.user; as user) {
+      <span class="user-name">{{ user.name }}</span>
+      <button type="button" class="signup-button" (click)="logout()">Log Out</button>
+    } @else {
+      <a class="login-link" routerLink="/login">Log In</a>
+      <a class="signup-button" routerLink="/signup">Sign Up</a>
+    }
+  </div>
+</nav>

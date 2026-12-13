@@ -1,0 +1,181 @@
+/* RACE DETAILS PAGE */
+
+.race-details-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px 70px;
+  color: #ffffff;
+}
+
+/* PAGE HEADER */
+
+.race-details-page .page-header {
+  padding: 30px;
+  margin-bottom: 28px;
+  background: linear-gradient(135deg, #292930, #17171c);
+  border-left: 5px solid #e10600;
+  border-radius: 8px;
+}
+
+.race-details-page .page-header h1 {
+  margin-bottom: 12px;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+}
+
+.race-details-page .page-header p {
+  color: #b8b8c0;
+  line-height: 1.8;
+}
+
+/* RACE INFORMATION */
+
+.race-info,
+.race-summary,
+.race-results,
+.race-circuit,
+.race-history {
+  margin-bottom: 28px;
+  padding: 24px;
+  background: #1c1c22;
+  border: 1px solid #33333b;
+  border-radius: 8px;
+}
+
+/* SECTION HEADINGS */
+
+.race-details-page h2 {
+  margin-bottom: 18px;
+  padding-left: 12px;
+  border-left: 3px solid #e10600;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+/* INFORMATION LIST */
+
+.race-details-page ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.race-details-page li {
+  padding: 12px 0;
+  color: #d5d5dc;
+  border-bottom: 1px solid #33333b;
+}
+
+.race-details-page li:last-child {
+  border-bottom: none;
+}
+
+/* SUMMARY CARDS */
+
+.race-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.race-summary-card {
+  padding: 22px;
+  text-align: center;
+  background: #111114;
+  border: 1px solid #33333b;
+  border-bottom: 3px solid #e10600;
+  border-radius: 8px;
+}
+
+.race-summary-card h3 {
+  margin-bottom: 10px;
+  color: #b8b8c0;
+  font-size: 0.95rem;
+}
+
+.race-summary-card p {
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+
+/* RACE RESULTS TABLE */
+
+.race-details-page table {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+}
+
+.race-details-page th,
+.race-details-page td {
+  padding: 14px;
+  text-align: left;
+  border-bottom: 1px solid #33333b;
+}
+
+.race-details-page th {
+  color: #ffffff;
+  background: #292930;
+}
+
+.race-details-page tbody tr:hover td {
+  background: #24242b;
+}
+
+/* LINKS */
+
+.race-details-page a {
+  color: #ffffff;
+  transition: color 0.2s ease;
+}
+
+.race-details-page a:hover {
+  color: #e10600;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+  .race-details-page {
+    padding: 30px 16px 50px;
+  }
+
+  .race-details-page .page-header {
+    padding: 22px;
+  }
+
+  .race-info,
+  .race-summary,
+  .race-results,
+  .race-circuit,
+  .race-history {
+    padding: 18px;
+  }
+
+  .race-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .race-details-page table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+.results-form { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.result-row { display: flex; align-items: center; gap: 12px; }
+.result-row label { min-width: 36px; font-weight: 700; }
+.result-row select { min-height: 44px; min-width: 220px; }
+.results-form button { min-height: 44px; padding: 8px 18px; background: #b80500; color: #fff; border-radius: 6px; }
+.table-wrap { overflow-x: auto; }
+
+/* Picture uploaded from Manage: shown in the profile header when it exists */
+.profile-photo {
+  width: min(100%, 480px);
+  height: 320px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 10px;
+  border: 1px solid #33333b;
+  margin-bottom: 16px;
+}

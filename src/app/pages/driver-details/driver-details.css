@@ -1,0 +1,168 @@
+/* DRIVER DETAILS PAGE */
+
+.driver-details-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px 70px;
+  color: #ffffff;
+}
+
+/* PAGE HEADER */
+
+.driver-details-page .page-header {
+  padding: 30px;
+  margin-bottom: 28px;
+  background: linear-gradient(135deg, #292930, #17171c);
+  border-left: 5px solid #e10600;
+  border-radius: 8px;
+}
+
+.driver-details-page .page-header h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+  margin-bottom: 12px;
+}
+
+.driver-details-page .page-header p {
+  color: #b8b8c0;
+  line-height: 1.8;
+}
+
+/* DRIVER INFORMATION */
+
+.driver-info,
+.driver-profile,
+.driver-stats,
+.driver-bio,
+.driver-career {
+  margin-bottom: 28px;
+  padding: 24px;
+  background: #1c1c22;
+  border: 1px solid #33333b;
+  border-radius: 8px;
+}
+
+.driver-details-page h2 {
+  margin-bottom: 18px;
+  padding-left: 12px;
+  border-left: 3px solid #e10600;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+/* INFORMATION LIST */
+
+.driver-details-page ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.driver-details-page li {
+  padding: 12px 0;
+  border-bottom: 1px solid #33333b;
+  color: #d5d5dc;
+}
+
+.driver-details-page li:last-child {
+  border-bottom: none;
+}
+
+/* STATISTICS */
+
+.driver-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.driver-stat-card {
+  padding: 22px;
+  text-align: center;
+  background: #111114;
+  border: 1px solid #33333b;
+  border-bottom: 3px solid #e10600;
+  border-radius: 8px;
+}
+
+.driver-stat-card h3 {
+  margin-bottom: 10px;
+  color: #b8b8c0;
+  font-size: 0.95rem;
+}
+
+.driver-stat-card p {
+  font-size: 2rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+/* TABLE */
+
+.driver-details-page table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+}
+
+.driver-details-page th,
+.driver-details-page td {
+  padding: 14px;
+  text-align: left;
+  border-bottom: 1px solid #33333b;
+}
+
+.driver-details-page th {
+  color: #ffffff;
+  background: #292930;
+}
+
+.driver-details-page tr:hover td {
+  background: #24242b;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+  .driver-details-page {
+    padding: 30px 16px 50px;
+  }
+
+  .driver-details-page .page-header {
+    padding: 22px;
+  }
+
+  .driver-info,
+  .driver-profile,
+  .driver-stats,
+  .driver-bio,
+  .driver-career {
+    padding: 18px;
+  }
+
+  .driver-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .driver-details-page table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .driver-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Picture uploaded from Manage: shown in the profile header when it exists */
+.profile-photo {
+  width: min(100%, 480px);
+  height: 320px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 10px;
+  border: 1px solid #33333b;
+  margin-bottom: 16px;
+}

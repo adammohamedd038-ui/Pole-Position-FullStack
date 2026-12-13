@@ -1,0 +1,55 @@
+<section class="circuit-details-page">
+@if (circuit(); as item) {
+  <section class="circuit-profile-header">
+    @if (item.imageUrl) { <img class="profile-photo" [src]="item.imageUrl" [alt]="item.name"> }
+    <p>FORMULA 1 CIRCUIT</p>
+    <h1>{{ item.name }}</h1>
+    <p>Location: {{ item.location }}</p>
+    <a routerLink="/circuits">Back to Circuits</a>
+  </section>
+
+  <section class="circuit-information">
+    <h2>CIRCUIT INFORMATION</h2>
+    <div class="information-list">
+      <p><strong>Official Name:</strong> {{ item.name }}</p>
+      <p><strong>Country:</strong> {{ item.country }}</p>
+      <p><strong>Circuit Type:</strong> {{ item.type }}</p>
+    </div>
+  </section>
+
+  <section class="circuit-races">
+    <h2>RACES AT THIS CIRCUIT</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Races at this circuit">
+      <table>
+        <thead><tr><th scope="col">Grand Prix</th><th scope="col">Race Date</th></tr></thead>
+        <tbody>
+          @for (r of races(); track r.id) {
+            <tr><td><a [routerLink]="['/races', r.id]">{{ r.name }}</a></td><td>{{ r.date | date: 'mediumDate' }}</td></tr>
+          } @empty {
+            <tr><td colspan="2">No races in the current calendar.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="circuit-comments">
+    <h2>CIRCUIT DISCUSSION</h2>
+    <p>Share your thoughts about this circuit.</p>
+    <app-comments [key]="'circuit-' + item.id" />
+  </section>
+} @else if (state() === 'loading') {
+  <p class="loading" role="status">Loading circuit...</p>
+} @else if (state() === 'error') {
+  <section class="no-results" role="alert">
+    <h1>Could not load this circuit</h1>
+    <p>{{ error() }}</p>
+    <p><a routerLink="/circuits">Back</a></p>
+  </section>
+} @else {
+  <section class="no-results">
+    <h1>Circuit not found</h1>
+    <p><a routerLink="/circuits">Back to circuits</a></p>
+  </section>
+}
+</section>

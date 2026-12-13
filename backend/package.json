@@ -1,0 +1,47 @@
+{
+  "name": "pole-position-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pole Position Angular API (Express + MySQL)",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "setup:admin": "node scripts/create-admin.js",
+    "test": "node --test --test-concurrency=1 test/integration.cjs test/reminder-email.cjs",
+    "db:setup": "node scripts/db-setup.js",
+    "db:setup:fresh": "node scripts/db-setup.js --fresh",
+    "db:test": "node scripts/db-setup.js --test --fresh",
+    "test:api": "jest --runInBand",
+    "test:all": "npm test && npm run test:api",
+    "demo:accounts": "node scripts/demo-accounts.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.5.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.0",
+    "mysql2": "^3.11.0",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.16",
+    "socket.io": "^4.8.4",
+    "swagger-ui-express": "^5.0.1",
+    "xss": "^1.0.15",
+    "yaml": "^2.7.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2"
+  }
+}

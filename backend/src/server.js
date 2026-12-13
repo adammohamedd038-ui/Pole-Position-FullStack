@@ -1,0 +1,13 @@
+'use strict';
+const http=require('node:http');
+const config=require('./platform-config');
+const {createDb}=require('./db');
+const {createApp}=require('./app');
+const realtime=require('./realtime');
+const db=createDb(), live=require('./platform/live-features')(db);
+const server=http.createServer(createApp({db,live}));
+realtime.init(server);
+live.start();
+server.listen(config.port,config.host,()=>console.log(`Pole Position API listening on http://${config.host}:${config.port}`));
+const stop=()=>{server.close(()=>db.close().then(()=>process.exit(0)));realtime.close();};
+process.on('SIGTERM',stop); process.on('SIGINT',stop);

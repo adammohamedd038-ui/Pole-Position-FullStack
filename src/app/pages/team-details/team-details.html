@@ -1,0 +1,65 @@
+<section class="team-details-page">
+@if (team(); as item) {
+  <section class="team-profile-header">
+    @if (item.imageUrl) { <img class="profile-logo" [src]="item.imageUrl" [alt]="item.name"> }
+    <div class="team-basic-info">
+      <p>FORMULA 1 CONSTRUCTOR</p>
+      <h1>{{ item.name }}</h1>
+      <p>Country: {{ item.country }}</p>
+    </div>
+    <div class="team-actions">
+      <a routerLink="/teams">Back to Teams</a>
+      @if (auth.user) {
+        <button type="button" (click)="auth.toggleFavoriteTeam(item.id)" [attr.aria-pressed]="auth.isFavoriteTeam(item.id)">
+          {{ auth.isFavoriteTeam(item.id) ? 'Remove from Favorites' : 'Add to Favorites' }}
+        </button>
+      } @else {
+        <a routerLink="/login">Log in to add favorites</a>
+      }
+    </div>
+  </section>
+
+  <section class="team-statistics">
+    <h2>TEAM STATISTICS</h2>
+    <div class="statistics-grid">
+      <article class="stat-card"><h3>Championship Position</h3><p>{{ position() || '-' }}</p></article>
+      <article class="stat-card"><h3>Points</h3><p>{{ item.points }}</p></article>
+      <article class="stat-card"><h3>Drivers</h3><p>{{ drivers().length }}</p></article>
+    </div>
+  </section>
+
+  <section class="team-drivers">
+    <h2>TEAM DRIVERS</h2>
+    <div class="drivers-grid">
+      @for (d of drivers(); track d.id) {
+        <article class="driver-card">
+          <h3>{{ d.name }}</h3>
+          <p>Car Number: {{ d.number }} | Points: {{ d.points }}</p>
+          <a [routerLink]="['/drivers', d.id]">View Driver Profile</a>
+        </article>
+      } @empty {
+        <p>No drivers assigned yet.</p>
+      }
+    </div>
+  </section>
+
+  <section class="team-comments">
+    <h2>TEAM DISCUSSION</h2>
+    <p>Share your opinion about this team.</p>
+    <app-comments [key]="'team-' + item.id" />
+  </section>
+} @else if (state() === 'loading') {
+  <p class="loading" role="status">Loading team...</p>
+} @else if (state() === 'error') {
+  <section class="no-results" role="alert">
+    <h1>Could not load this team</h1>
+    <p>{{ error() }}</p>
+    <p><a routerLink="/teams">Back</a></p>
+  </section>
+} @else {
+  <section class="no-results">
+    <h1>Team not found</h1>
+    <p><a routerLink="/teams">Back to teams</a></p>
+  </section>
+}
+</section>

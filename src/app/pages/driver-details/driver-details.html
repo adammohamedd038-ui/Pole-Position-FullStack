@@ -1,0 +1,61 @@
+<section class="driver-details-page">
+@if (driver(); as item) {
+  <section class="driver-profile-header">
+    @if (item.imageUrl) { <img class="profile-photo" [src]="item.imageUrl" [alt]="item.name"> }
+    <div class="driver-basic-info">
+      <p>FORMULA 1 DRIVER</p>
+      <h1>{{ item.name }}</h1>
+      <h2>{{ item.team }}</h2>
+      <p>Nationality: {{ item.country }}</p>
+      <p>Car Number: {{ item.number }}</p>
+    </div>
+    <div class="driver-profile-actions">
+      <a routerLink="/drivers">Back to Drivers</a>
+      @if (auth.user) {
+        <button type="button" (click)="auth.toggleFavoriteDriver(item.id)" [attr.aria-pressed]="auth.isFavoriteDriver(item.id)">
+          {{ auth.isFavoriteDriver(item.id) ? 'Remove from Favorites' : 'Add to Favorites' }}
+        </button>
+      } @else {
+        <a routerLink="/login">Log in to add favorites</a>
+      }
+    </div>
+  </section>
+
+  <section class="driver-statistics">
+    <h2>SEASON STATISTICS</h2>
+    <div class="statistics-grid">
+      <article class="stat-card"><h3>Championship Position</h3><p>{{ position() || '-' }}</p></article>
+      <article class="stat-card"><h3>Points</h3><p>{{ item.points }}</p></article>
+      <article class="stat-card"><h3>Car Number</h3><p>{{ item.number }}</p></article>
+    </div>
+  </section>
+
+  <section class="driver-information">
+    <h2>DRIVER INFORMATION</h2>
+    <div class="information-list">
+      <p><strong>Full Name:</strong> {{ item.name }}</p>
+      <p><strong>Nationality:</strong> {{ item.country }}</p>
+      <p><strong>Current Team:</strong> @if (item.teamId) { <a [routerLink]="['/teams', item.teamId]">{{ item.team }}</a> } @else { {{ item.team }} }</p>
+    </div>
+  </section>
+
+  <section class="driver-comments">
+    <h2>DRIVER DISCUSSION</h2>
+    <p>Share your thoughts about this driver.</p>
+    <app-comments [key]="'driver-' + item.id" />
+  </section>
+} @else if (state() === 'loading') {
+  <p class="loading" role="status">Loading driver...</p>
+} @else if (state() === 'error') {
+  <section class="no-results" role="alert">
+    <h1>Could not load this driver</h1>
+    <p>{{ error() }}</p>
+    <p><a routerLink="/drivers">Back</a></p>
+  </section>
+} @else {
+  <section class="no-results">
+    <h1>Driver not found</h1>
+    <p><a routerLink="/drivers">Back to drivers</a></p>
+  </section>
+}
+</section>

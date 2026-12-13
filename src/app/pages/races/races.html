@@ -1,0 +1,88 @@
+
+<section class="races-page">
+
+  <!-- Page Header -->
+  <section class="page-header">
+    <p>LIGHTS OUT AND AWAY WE GO</p>
+    <h1>FORMULA 1 RACE CALENDAR</h1>
+    <p>
+      Explore the race calendar, discover Grand Prix weekends,
+      and follow the Formula 1 championship.
+    </p>
+  </section>
+
+  <!-- Search and Filters -->
+  <section class="races-controls">
+    <h2>FIND A RACE</h2>
+
+    <div class="search-box">
+      <label for="race-search">Search Grand Prix</label>
+      <input type="search" id="race-search" placeholder="Enter Grand Prix name..." [(ngModel)]="search" (ngModelChange)="page = 1; searchSoon()">
+    </div>
+
+    <div class="filter-box">
+      <label for="race-season">Season</label>
+      <select id="race-season" [(ngModel)]="season" (ngModelChange)="seasonChanged()">
+        @for (year of seasons(); track year) {
+          <option [ngValue]="year">{{ year }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="race-status">Race Status</label>
+      <select id="race-status" [(ngModel)]="status" (ngModelChange)="page = 1; load()">
+        <option value="">All Races</option>
+        <option value="Completed">Completed</option>
+        <option value="Upcoming">Upcoming</option>
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="race-location">Location</label>
+      <select id="race-location" [(ngModel)]="location" (ngModelChange)="page = 1; load()">
+        <option value="">All Locations</option>
+        @for (option of locations(); track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  @if (list.error()) {
+    <section class="no-results" role="alert">
+      <h2>Could not load races</h2>
+      <p>{{ list.error() }}</p>
+      <button type="button" (click)="load()">Try again</button>
+    </section>
+  } @else if (list.loading() && list.items().length === 0) {
+    <p class="loading" role="status">Loading races...</p>
+  } @else if (list.total() > 0) {
+    <section class="race-calendar">
+      <h2>GRAND PRIX CALENDAR</h2>
+      <p role="status">{{ list.total() }} results</p>
+
+      <div class="races-grid">
+        @for (item of list.items(); track item.id) {
+        <article class="race-card">
+          @if (item.imageUrl) { <img class="card-photo" [src]="item.imageUrl" [alt]="item.name" loading="lazy"> }
+          <p class="race-round">ROUND {{ item.round }}</p>
+          <h3>{{ item.name }}</h3>
+          <p>Location: {{ item.location }}</p>
+          <p>Date: {{ item.date | date: 'mediumDate' }}</p>
+          <p>Status: {{ getStatus(item.date) }}</p>
+          <a [routerLink]="['/races', item.id]" [attr.aria-label]="'View Race Details: ' + item.name">View Race Details</a>
+        </article>
+        }
+      </div>
+
+      <app-pagination [page]="page" [total]="list.total()" [size]="size" (pageChange)="page = $event; load()" />
+    </section>
+  } @else {
+    <section class="no-results">
+      <h2>No Races Found</h2>
+      <p>Try changing your search or filters.</p>
+    </section>
+  }
+
+</section>

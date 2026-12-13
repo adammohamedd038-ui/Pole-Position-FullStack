@@ -1,0 +1,79 @@
+
+<section class="drivers-page">
+
+  <!-- Page Header -->
+  <section class="page-header">
+    <p>THE GRID</p>
+    <h1>FORMULA 1 DRIVERS</h1>
+    <p>
+      Discover the drivers, explore their profiles,
+      and follow the stars of Formula 1.
+    </p>
+  </section>
+
+  <!-- Search and Filters -->
+  <section class="drivers-controls">
+    <h2>FIND YOUR DRIVER</h2>
+
+    <div class="search-box">
+      <label for="driver-search">Search Drivers</label>
+      <input type="search" id="driver-search" placeholder="Enter driver name..." [(ngModel)]="search" (ngModelChange)="page = 1; searchSoon()">
+    </div>
+
+    <div class="filter-box">
+      <label for="team-filter">Filter by Team</label>
+      <select id="team-filter" [(ngModel)]="team" (ngModelChange)="page = 1; load()">
+        <option value="">All Teams</option>
+        @for (option of teams(); track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="country-filter">Filter by Nationality</label>
+      <select id="country-filter" [(ngModel)]="country" (ngModelChange)="page = 1; load()">
+        <option value="">All Nationalities</option>
+        @for (option of countries(); track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  @if (list.error()) {
+    <section class="no-results" role="alert">
+      <h2>Could not load drivers</h2>
+      <p>{{ list.error() }}</p>
+      <button type="button" (click)="load()">Try again</button>
+    </section>
+  } @else if (list.loading() && list.items().length === 0) {
+    <p class="loading" role="status">Loading drivers...</p>
+  } @else if (list.total() > 0) {
+    <section class="drivers-list">
+      <h2>DRIVER LINEUP</h2>
+      <p role="status">{{ list.total() }} results</p>
+
+      <div class="drivers-grid">
+        @for (item of list.items(); track item.id) {
+        <article class="driver-card">
+          @if (item.imageUrl) { <img class="card-photo" [src]="item.imageUrl" [alt]="item.name" loading="lazy"> }
+          <p class="driver-number">#{{ item.number }}</p>
+          <h3>{{ item.name }}</h3>
+          <p class="driver-team">{{ item.team }}</p>
+          <p class="driver-country">{{ item.country }}</p>
+          <a [routerLink]="['/drivers', item.id]" [attr.aria-label]="'View Profile: ' + item.name">View Profile</a>
+        </article>
+        }
+      </div>
+
+      <app-pagination [page]="page" [total]="list.total()" [size]="size" (pageChange)="page = $event; load()" />
+    </section>
+  } @else {
+    <section class="no-results">
+      <h2>No Drivers Found</h2>
+      <p>Try another driver name or change the filters.</p>
+    </section>
+  }
+
+</section>

@@ -1,0 +1,2182 @@
+openapi: 3.0.3
+info:
+  title: Pole Position API
+  version: 1.0.0
+  description: |-
+    REST API behind the Pole Position Angular frontend (Formula 1 drivers, teams, races, circuits, news and the social features).
+
+    **Authentication.** `POST /auth/login` returns a 15-minute JWT access token and a 30-day opaque refresh token. Send the access token as `Authorization: Bearer <token>`. Refresh tokens are rotated on every use and stored only as SHA-256 hashes.
+
+    **Permissions** (from README.md):
+
+    | Action | Visitor | user | staff | super_admin |
+    |---|:-:|:-:|:-:|:-:|
+    | Browse every catalogue page | yes | yes | yes | yes |
+    | Comment, like, favourite | no | yes | yes | yes |
+    | Dashboard, create and edit records, post news | no | no | yes | yes |
+    | Delete records | no | no | no | yes |
+
+    **Shape.** Lists answer `{ data: [...], meta: { page, limit, total, pages, filters } }`, single rows `{ data: {...} }`, errors `{ error: { code, message, details } }`. Every endpoint validates its input and answers 422 with the failing fields.
+
+    **Pagination.** `page` (1-based) and `limit` (default 6, max 100). The Angular pages use 6 per page; the manage page uses 8.
+  contact:
+    name: Pole Position project
+    email: adammohamedd038@gmail.com
+  license:
+    name: Course project
+servers:
+- url: http://localhost:4000/api/v1
+  description: Local development server
+tags:
+- name: Auth
+  description: Registration, login, refresh, logout
+- name: Drivers
+  description: Driver catalogue
+- name: Teams
+  description: Constructor catalogue
+- name: Races
+  description: Calendar and classifications
+- name: Circuits
+  description: Circuit catalogue
+- name: Standings
+  description: Championship tables
+- name: News
+  description: News feed
+- name: Comments
+  description: One discussion per page
+- name: Likes
+  description: Likes on news posts
+- name: Favorites
+  description: Saved drivers and teams
+- name: Admin
+  description: Dashboard counters, activity feed, accounts (Super Admin and Staff)
+security:
+- bearerAuth: []
+paths:
+  /health:
+    get:
+      tags:
+      - Health
+      operationId: health
+      summary: Health check
+      description: 'Public liveness and readiness probe for the deployment pipeline: process uptime, database connectivity
+        (`SELECT 1` through the pool) and the schema version. Answers 200 when both the process and the database
+        are up, 503 when the database is unreachable.'
+      security: &id001 []
+      responses:
+        '200':
+          description: Process and database are up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Database unreachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /seasons:
+    get:
+      tags:
+      - Standings
+      operationId: listSeasons
+      summary: Seasons in the database
+      description: 2026 (results and standings present) and 2027 (published calendar, no results yet).
+      security: *id001
+      responses:
+        '200':
+          description: Seasons, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeasonList'
+  /auth/register:
+    post:
+      tags:
+      - Auth
+      operationId: register
+      summary: Create an account (always role 'user')
+      description: Validates the payload, hashes the password with bcrypt (cost 12) and returns a token pair. A
+        new account always gets the role 'user'; only a Super Admin can promote it with PATCH /users/{id}/role.
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created, tokens issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409': &id006
+          $ref: '#/components/responses/Conflict'
+        '422': &id002
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429': &id003
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/login:
+    post:
+      tags:
+      - Auth
+      operationId: login
+      summary: Log in with email and password
+      description: Returns a short-lived JWT access token (15 min) and an opaque refresh token (30 days). Five failed
+        attempts for the same email within 15 minutes return 429.
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401': &id004
+          $ref: '#/components/responses/Unauthorized'
+        '422': *id002
+        '429': *id003
+  /auth/refresh:
+    post:
+      tags:
+      - Auth
+      operationId: refresh
+      summary: Exchange a refresh token for a new pair
+      description: The presented refresh token is revoked and replaced (rotation). Reusing an already rotated token
+        revokes the whole token family and returns 401, which logs every device of that family out.
+      security: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New token pair
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401': *id004
+        '429': *id003
+  /auth/logout:
+    post:
+      tags:
+      - Auth
+      operationId: logout
+      summary: Revoke the current refresh token
+      security: &id005
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '204':
+          description: Token revoked
+        '401': *id004
+  /auth/me:
+    get:
+      tags:
+      - Auth
+      operationId: getMe
+      summary: The logged-in user
+      security: *id005
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401': *id004
+  /drivers:
+    get:
+      tags:
+      - Drivers
+      operationId: listDrivers
+      summary: List drivers (paginated, searchable, filterable)
+      description: Returns the 22 drivers of the season with their team and their championship position. `q` matches
+        the full name (LIKE '%q%'), `team` and `country` are exact matches, and all three combine with AND, exactly
+        like the Angular drivers page. `meta.filters` returns the distinct team and country values so the filter
+        dropdowns can be filled from one call.
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Search'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/TeamFilter'
+      - $ref: '#/components/parameters/CountryFilter'
+      - $ref: '#/components/parameters/SeasonFilter'
+      responses:
+        '200':
+          description: One page of results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverList'
+        '400': &id009
+          $ref: '#/components/responses/BadRequest'
+        '500': &id010
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags:
+      - Drivers
+      operationId: createDriver
+      summary: Create a driver
+      description: Staff and Super Admin. `driverNumber` must be unique and between 1 and 99; `teamId` must exist.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriverInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverResponse'
+        '401': *id004
+        '403': &id007
+          $ref: '#/components/responses/Forbidden'
+        '409': *id006
+        '422': *id002
+  /drivers/{id}:
+    get:
+      tags:
+      - Drivers
+      operationId: getDriver
+      summary: One driver by id
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverResponse'
+        '404': &id008
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+      - Drivers
+      operationId: updateDriver
+      summary: Update a driver
+      description: Staff and Super Admin. Send only the fields that change.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriverInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverResponse'
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409': *id006
+        '422': *id002
+    delete:
+      tags:
+      - Drivers
+      operationId: deleteDriver
+      summary: Delete a driver
+      description: Super Admin only. Returns 409 while the driver still has rows in race_results, comments or favorites.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409': *id006
+  /teams:
+    get:
+      tags:
+      - Teams
+      operationId: listTeams
+      summary: List teams (paginated, searchable, filterable)
+      description: '`q` matches the name, `country` is an exact match. Each row carries its championship points
+        and position and the number of drivers in the line-up.'
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Search'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/CountryFilter'
+      responses:
+        '200':
+          description: One page of results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamList'
+        '400': *id009
+        '500': *id010
+    post:
+      tags:
+      - Teams
+      operationId: createTeam
+      summary: Create a team
+      description: Staff and Super Admin. The name is unique.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamResponse'
+        '401': *id004
+        '403': *id007
+        '409': *id006
+        '422': *id002
+  /teams/{id}:
+    get:
+      tags:
+      - Teams
+      operationId: getTeam
+      summary: One team by id
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamResponse'
+        '404': *id008
+    patch:
+      tags:
+      - Teams
+      operationId: updateTeam
+      summary: Update a team
+      description: Staff and Super Admin.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamResponse'
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409': *id006
+        '422': *id002
+    delete:
+      tags:
+      - Teams
+      operationId: deleteTeam
+      summary: Delete a team
+      description: Super Admin only. Returns 409 while drivers, race results, standings, comments or favourites
+        still reference the team.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409': *id006
+  /circuits:
+    get:
+      tags:
+      - Circuits
+      operationId: listCircuits
+      summary: List circuits (paginated, searchable, filterable)
+      description: '`q` matches the name, `country` and `type` are exact matches. `type` is one of the four values
+        the UI shows.'
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Search'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/CountryFilter'
+      - $ref: '#/components/parameters/TypeFilter'
+      responses:
+        '200':
+          description: One page of results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircuitList'
+        '400': *id009
+        '500': *id010
+    post:
+      tags:
+      - Circuits
+      operationId: createCircuit
+      summary: Create a circuit
+      description: Staff and Super Admin. The name is unique.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircuitInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircuitResponse'
+        '401': *id004
+        '403': *id007
+        '409': *id006
+        '422': *id002
+  /circuits/{id}:
+    get:
+      tags:
+      - Circuits
+      operationId: getCircuit
+      summary: One circuit by id
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircuitResponse'
+        '404': *id008
+    patch:
+      tags:
+      - Circuits
+      operationId: updateCircuit
+      summary: Update a circuit
+      description: Staff and Super Admin.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircuitInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircuitResponse'
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409': *id006
+        '422': *id002
+    delete:
+      tags:
+      - Circuits
+      operationId: deleteCircuit
+      summary: Delete a circuit
+      description: Super Admin only. Returns 409 while a race is still scheduled at the circuit.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409': *id006
+  /races:
+    get:
+      tags:
+      - Races
+      operationId: listRaces
+      summary: List races (paginated, searchable, filterable)
+      description: '`q` matches the Grand Prix name, `status` is Completed or Upcoming (computed from race_date,
+        like raceStatus() in data.ts), `location` is an exact match on the circuit location. `meta.filters` returns
+        the distinct locations and seasons for the dropdowns.'
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Search'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/SeasonFilter'
+      - $ref: '#/components/parameters/StatusFilter'
+      - $ref: '#/components/parameters/LocationFilter'
+      responses:
+        '200':
+          description: One page of results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceList'
+        '400': *id009
+        '500': *id010
+    post:
+      tags:
+      - Races
+      operationId: createRace
+      summary: Create a race
+      description: Staff and Super Admin. `(seasonId, round)` must be unique and the circuit must exist.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RaceInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+        '401': *id004
+        '403': *id007
+        '409': *id006
+        '422': *id002
+  /races/{id}:
+    get:
+      tags:
+      - Races
+      operationId: getRace
+      summary: One race by id
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+        '404': *id008
+    patch:
+      tags:
+      - Races
+      operationId: updateRace
+      summary: Update a race
+      description: Staff and Super Admin.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RaceInput'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResponse'
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409': *id006
+        '422': *id002
+    delete:
+      tags:
+      - Races
+      operationId: deleteRace
+      summary: Delete a race
+      description: Super Admin only. Returns 409 while results or comments reference the race.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409': *id006
+  /races/{id}/results:
+    get:
+      tags:
+      - Races
+      operationId: listRaceResults
+      summary: Classification of one race
+      description: Ordered by finish_position. Empty array while the race has not been run.
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Classification
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResultList'
+        '404': *id008
+    put:
+      tags:
+      - Races
+      operationId: replaceRaceResults
+      summary: Replace the classification of a race
+      description: Staff and Super Admin. Sends the whole classification at once; the server validates that every
+        driver exists, that no driver appears twice, that points match the official system and that exactly one
+        driver holds the fastest lap. Runs inside one transaction.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/RaceResultInput'
+      responses:
+        '200':
+          description: Stored classification
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceResultList'
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '422': *id002
+  /standings/drivers:
+    get:
+      tags:
+      - Standings
+      operationId: driverStandings
+      summary: Drivers' championship
+      description: 'Reads v_driver_standings: points per driver per season with the position derived by RANK().
+        The home page shows the first 10; the full list is returned by default.'
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/SeasonFilter'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Ordered by position
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverStandingList'
+        '400': *id009
+  /standings/teams:
+    get:
+      tags:
+      - Standings
+      operationId: teamStandings
+      summary: Constructors' championship
+      description: Reads v_team_standings, position derived by RANK().
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/SeasonFilter'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Ordered by position
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamStandingList'
+        '400': *id009
+  /news:
+    get:
+      tags:
+      - News
+      operationId: listNews
+      summary: News feed
+      description: Newest first. Each post carries likeCount, commentCount and likedByMe (false for a visitor).
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Search'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: One page of posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsList'
+        '400': *id009
+    post:
+      tags:
+      - News
+      operationId: createNews
+      summary: Publish a post (staff and admin)
+      description: 'multipart/form-data: title, body and an optional image (JPEG/PNG/WebP, max 2 MB, the same limit
+        the Angular form checks). The image is stored under /uploads and only its URL goes into the news table,
+        so the database never holds a 2 MB base64 string.'
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - title
+              - body
+              properties:
+                title:
+                  type: string
+                  maxLength: 140
+                body:
+                  type: string
+                  maxLength: 5000
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '401': *id004
+        '403': *id007
+        '413':
+          description: Image larger than 2 MB
+        '422': *id002
+  /news/{id}:
+    get:
+      tags:
+      - News
+      operationId: getNews
+      summary: One post
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '404': *id008
+    patch:
+      tags:
+      - News
+      operationId: updateNews
+      summary: Edit a post (author, staff or admin)
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsPatch'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '422': *id002
+    delete:
+      tags:
+      - News
+      operationId: deleteNews
+      summary: Delete a post (author, staff or admin)
+      description: Likes and comments of the post are removed by ON DELETE CASCADE.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted
+        '401': *id004
+        '403': *id007
+        '404': *id008
+  /news/{id}/like:
+    put:
+      tags:
+      - Likes
+      operationId: likeNews
+      summary: Like a post (idempotent)
+      description: 'Inserts one row in likes. Pressing like twice is a no-op, never a duplicate: the primary key
+        (user_id, news_id) makes it impossible.'
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Liked, new count returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeResponse'
+        '401': *id004
+        '404': *id008
+    delete:
+      tags:
+      - Likes
+      operationId: unlikeNews
+      summary: Remove my like (idempotent)
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Like removed, new count returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeResponse'
+        '401': *id004
+        '404': *id008
+  /comments:
+    get:
+      tags:
+      - Comments
+      operationId: listComments
+      summary: Comments of one page (driver, team, race, circuit or news)
+      description: '`entityType` + `entityId` select the page, e.g. entityType=driver&entityId=1. Oldest first.
+        This is the backend of the shared <app-comments> component.'
+      security: *id001
+      parameters:
+      - $ref: '#/components/parameters/EntityType'
+      - $ref: '#/components/parameters/EntityId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of comments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentList'
+        '400': *id009
+    post:
+      tags:
+      - Comments
+      operationId: createComment
+      summary: Write a comment (any logged-in user)
+      description: 'The body is trimmed, must be 2 to 1000 characters and is stored as plain text; the client renders
+        it as text, never as HTML. Rate limit: 10 comments per user per minute.'
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '401': *id004
+        '422': *id002
+        '429': *id003
+  /comments/{id}:
+    delete:
+      tags:
+      - Comments
+      operationId: deleteComment
+      summary: Delete a comment (its author or an admin)
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted
+        '401': *id004
+        '403': *id007
+        '404': *id008
+  /me/favorites:
+    get:
+      tags:
+      - Favorites
+      operationId: listFavorites
+      summary: My favourites
+      description: Drivers and teams saved by the logged-in user, newest first.
+      security: *id005
+      responses:
+        '200':
+          description: Favourites
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteList'
+        '401': *id004
+    post:
+      tags:
+      - Favorites
+      operationId: addFavorite
+      summary: Save a driver or a team
+      description: Exactly one of driverId / teamId must be sent. Adding the same item twice returns 200 with the
+        existing row instead of an error.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FavoriteInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteResponse'
+        '401': *id004
+        '422': *id002
+  /me/favorites/{type}/{id}:
+    delete:
+      tags:
+      - Favorites
+      operationId: removeFavorite
+      summary: Remove a saved driver or team
+      security: *id005
+      parameters:
+      - name: type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - driver
+          - team
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '204':
+          description: Removed
+        '401': *id004
+        '404': *id008
+  /admin/stats:
+    get:
+      tags:
+      - Admin
+      operationId: adminStats
+      summary: Counters of the dashboard
+      description: Four collection counters plus the completed / upcoming split of the calendar, in one call.
+      security: *id005
+      responses:
+        '200':
+          description: Counters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStats'
+        '401': *id004
+        '403': *id007
+  /admin/activities:
+    get:
+      tags:
+      - Admin
+      operationId: adminActivities
+      summary: Recent activity feed
+      description: Reads activity_log, newest first. The rows are written by triggers on drivers, teams, races and
+        circuits, so a change made directly in MySQL also appears here.
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Feed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityList'
+        '401': *id004
+        '403': *id007
+  /users:
+    get:
+      tags:
+      - Admin
+      operationId: listUsers
+      summary: Accounts (Super Admin only)
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Search'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+        '401': *id004
+        '403': *id007
+  /users/{id}/role:
+    patch:
+      tags:
+      - Admin
+      operationId: setUserRole
+      summary: Change the role of an account (Super Admin only)
+      description: 'body: {"role": "admin" | "staff" | "user"}. The server refuses to demote the last admin.'
+      security: *id005
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - role
+              properties:
+                role:
+                  type: string
+                  enum:
+                  - super_admin
+                  - staff
+                  - user
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401': *id004
+        '403': *id007
+        '404': *id008
+        '409':
+          description: Cannot demote the last administrator
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from POST /auth/login (15 minutes).
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      description: 1-based page number.
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 6
+      description: Rows per page. The list pages use 6, the manage page uses 8.
+    Search:
+      name: q
+      in: query
+      schema:
+        type: string
+        maxLength: 60
+      description: Case-insensitive substring match on the name.
+    Sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+      description: Field to sort by, prefix with '-' for descending, e.g. -points.
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    TeamFilter:
+      name: team
+      in: query
+      schema:
+        type: string
+      description: Exact team name.
+    CountryFilter:
+      name: country
+      in: query
+      schema:
+        type: string
+      description: Exact country name.
+    TypeFilter:
+      name: type
+      in: query
+      schema:
+        type: string
+        enum:
+        - Permanent racing circuit
+        - Street circuit
+        - Street and park circuit
+        - Street and permanent circuit
+    SeasonFilter:
+      name: season
+      in: query
+      schema:
+        type: integer
+      description: Season year, defaults to the current season.
+    StatusFilter:
+      name: status
+      in: query
+      schema:
+        type: string
+        enum:
+        - Completed
+        - Upcoming
+    LocationFilter:
+      name: location
+      in: query
+      schema:
+        type: string
+      description: Exact circuit location, e.g. 'Melbourne, Australia'.
+    EntityType:
+      name: entityType
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+        - driver
+        - team
+        - race
+        - circuit
+        - news
+    EntityId:
+      name: entityId
+      in: query
+      required: true
+      schema:
+        type: integer
+  responses:
+    BadRequest:
+      description: Malformed request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Missing, expired or revoked token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Authenticated but the role is not allowed (see the permissions matrix)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: No such row
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Unique key violation or a row that is still referenced
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnprocessableEntity:
+      description: Validation failed, details lists the fields
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Rate limit hit
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServerError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: The request could not be processed.
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+      example:
+        error:
+          code: VALIDATION_ERROR
+          message: Validation failed.
+          details:
+          - field: driverNumber
+            message: must be between 1 and 99
+    Role:
+      type: string
+      enum:
+      - super_admin
+      - staff
+      - user
+      description: super_admin = everything, staff = dashboard and create/edit, user = comment, like, favourite.
+    User:
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - role
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          example: Demo User
+        email:
+          type: string
+          format: email
+          example: user@pole.test
+        role:
+          $ref: '#/components/schemas/Role'
+        createdAt:
+          type: string
+          format: date-time
+    UserResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/User'
+    UserList:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    RegisterRequest:
+      type: object
+      required:
+      - name
+      - email
+      - password
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 80
+          example: Adam Mohamed
+        email:
+          type: string
+          format: email
+          example: adam@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          description: At least 8 characters. bcrypt ignores everything after 72 bytes.
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@pole.test
+        password:
+          type: string
+          example: Admin123!
+    RefreshRequest:
+      type: object
+      required:
+      - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          description: Opaque token, stored server-side as a SHA-256 hash.
+    AuthResponse:
+      type: object
+      required:
+      - accessToken
+      - refreshToken
+      - expiresIn
+      - user
+      properties:
+        accessToken:
+          type: string
+          description: JWT, 15 minutes.
+        refreshToken:
+          type: string
+          description: Opaque, 30 days, rotated on every use.
+        expiresIn:
+          type: integer
+          example: 900
+        user:
+          $ref: '#/components/schemas/User'
+    TeamRef:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: Mercedes
+    Driver:
+      type: object
+      required:
+      - id
+      - name
+      - number
+      - country
+      - team
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: Kimi Antonelli
+        number:
+          type: integer
+          example: 12
+        country:
+          type: string
+          example: Italy
+        team:
+          allOf:
+          - $ref: '#/components/schemas/TeamRef'
+          nullable: true
+        photoUrl:
+          type: string
+          nullable: true
+        points:
+          type: number
+          example: 427
+        position:
+          type: integer
+          nullable: true
+          example: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DriverInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 81
+          description: Split into first_name / last_name by the server.
+        firstName:
+          type: string
+          maxLength: 40
+        lastName:
+          type: string
+          maxLength: 40
+        number:
+          type: integer
+          minimum: 1
+          maximum: 99
+        country:
+          type: string
+          maxLength: 60
+        teamId:
+          type: integer
+          nullable: true
+          description: Seat for the season being edited; written to driver_season_team, never to the driver row.
+        dateOfBirth:
+          type: string
+          format: date
+          nullable: true
+        photoUrl:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+    DriverResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Driver'
+    DriverList:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Driver'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    Team:
+      type: object
+      required:
+      - id
+      - name
+      - country
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: Mercedes
+        shortName:
+          type: string
+          example: MER
+        country:
+          type: string
+          example: United Kingdom
+        logoUrl:
+          type: string
+          nullable: true
+        points:
+          type: number
+          example: 709
+        position:
+          type: integer
+          example: 1
+        driverCount:
+          type: integer
+          example: 2
+    TeamInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        shortName:
+          type: string
+          maxLength: 20
+        country:
+          type: string
+          maxLength: 60
+        logoUrl:
+          type: string
+          nullable: true
+    TeamResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Team'
+    TeamList:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    Circuit:
+      type: object
+      required:
+      - id
+      - name
+      - location
+      - country
+      - type
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: Lusail International Circuit
+        city:
+          type: string
+          example: Lusail
+        country:
+          type: string
+          example: Qatar
+        location:
+          type: string
+          example: Lusail, Qatar
+        type:
+          type: string
+          enum:
+          - Permanent racing circuit
+          - Street circuit
+          - Street and park circuit
+          - Street and permanent circuit
+        lengthKm:
+          type: number
+          nullable: true
+        laps:
+          type: integer
+          nullable: true
+    CircuitInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        city:
+          type: string
+          maxLength: 60
+        country:
+          type: string
+          maxLength: 60
+        type:
+          type: string
+          enum:
+          - Permanent racing circuit
+          - Street circuit
+          - Street and park circuit
+          - Street and permanent circuit
+        lengthKm:
+          type: number
+          nullable: true
+        laps:
+          type: integer
+          nullable: true
+    CircuitResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Circuit'
+    CircuitList:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Circuit'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    Race:
+      type: object
+      required:
+      - id
+      - round
+      - name
+      - date
+      - status
+      properties:
+        id:
+          type: integer
+        season:
+          type: integer
+          example: 2026
+        round:
+          type: integer
+          example: 22
+        name:
+          type: string
+          example: Qatar Grand Prix
+        date:
+          type: string
+          format: date
+          example: '2026-11-29'
+        startTime:
+          type: string
+          nullable: true
+          example: '17:00:00'
+        circuit:
+          allOf:
+          - $ref: '#/components/schemas/Circuit'
+          nullable: true
+        location:
+          type: string
+          example: Lusail, Qatar
+        isSprint:
+          type: boolean
+          description: Sprint weekend.
+        status:
+          type: string
+          enum:
+          - Completed
+          - Upcoming
+    RaceInput:
+      type: object
+      properties:
+        seasonId:
+          type: integer
+        circuitId:
+          type: integer
+        round:
+          type: integer
+          minimum: 1
+          maximum: 60
+        name:
+          type: string
+          maxLength: 80
+        date:
+          type: string
+          format: date
+        startTime:
+          type: string
+          nullable: true
+        isSprint:
+          type: boolean
+    RaceResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Race'
+    RaceList:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Race'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    RaceResult:
+      type: object
+      properties:
+        position:
+          type: integer
+          nullable: true
+        driverId:
+          type: integer
+        driverName:
+          type: string
+        teamId:
+          type: integer
+        teamName:
+          type: string
+        grid:
+          type: integer
+          nullable: true
+        points:
+          type: number
+        status:
+          type: string
+          enum:
+          - finished
+          - lapped
+          - dnf
+          - dns
+          - dsq
+        fastestLap:
+          type: boolean
+    RaceResultInput:
+      type: object
+      required:
+      - driverId
+      - teamId
+      properties:
+        driverId:
+          type: integer
+        teamId:
+          type: integer
+        grid:
+          type: integer
+          nullable: true
+        position:
+          type: integer
+          nullable: true
+        points:
+          type: number
+          minimum: 0
+          maximum: 50
+        status:
+          type: string
+          enum:
+          - finished
+          - lapped
+          - dnf
+          - dns
+          - dsq
+        fastestLap:
+          type: boolean
+    RaceResultList:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RaceResult'
+    DriverStanding:
+      type: object
+      properties:
+        position:
+          type: integer
+        driverId:
+          type: integer
+        driverName:
+          type: string
+        number:
+          type: integer
+        team:
+          allOf:
+          - $ref: '#/components/schemas/TeamRef'
+          nullable: true
+        points:
+          type: number
+        wins:
+          type: integer
+        season:
+          type: integer
+    DriverStandingList:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DriverStanding'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    TeamStanding:
+      type: object
+      properties:
+        position:
+          type: integer
+        teamId:
+          type: integer
+        teamName:
+          type: string
+        country:
+          type: string
+        points:
+          type: number
+        wins:
+          type: integer
+        season:
+          type: integer
+    TeamStandingList:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamStanding'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    News:
+      type: object
+      required:
+      - id
+      - title
+      - body
+      - author
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        slug:
+          type: string
+        body:
+          type: string
+        imageUrl:
+          type: string
+          nullable: true
+        author:
+          $ref: '#/components/schemas/TeamRef'
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+        likedByMe:
+          type: boolean
+    NewsPatch:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 140
+        body:
+          type: string
+          maxLength: 5000
+        isPublished:
+          type: boolean
+    NewsResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/News'
+    NewsList:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/News'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    LikeResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          properties:
+            newsId:
+              type: integer
+            liked:
+              type: boolean
+            likeCount:
+              type: integer
+    Comment:
+      type: object
+      required:
+      - id
+      - body
+      - author
+      properties:
+        id:
+          type: integer
+          format: int64
+        body:
+          type: string
+        author:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        entityType:
+          type: string
+          enum:
+          - driver
+          - team
+          - race
+          - circuit
+          - news
+        entityId:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    CommentInput:
+      type: object
+      required:
+      - body
+      - entityType
+      - entityId
+      properties:
+        body:
+          type: string
+          minLength: 2
+          maxLength: 1000
+        entityType:
+          type: string
+          enum:
+          - driver
+          - team
+          - race
+          - circuit
+          - news
+        entityId:
+          type: integer
+    CommentResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Comment'
+    CommentList:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    Favorite:
+      type: object
+      required:
+      - type
+      - id
+      - name
+      properties:
+        type:
+          type: string
+          enum:
+          - driver
+          - team
+        id:
+          type: integer
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    FavoriteInput:
+      type: object
+      properties:
+        driverId:
+          type: integer
+          nullable: true
+        teamId:
+          type: integer
+          nullable: true
+      description: Exactly one of the two fields.
+    FavoriteResponse:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Favorite'
+    FavoriteList:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Favorite'
+    Activity:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+          enum:
+          - created
+          - updated
+          - deleted
+        entityType:
+          type: string
+        entityId:
+          type: integer
+        description:
+          type: string
+          example: Updated driver Kimi Antonelli
+        user:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    ActivityList:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity'
+    AdminStats:
+      type: object
+      properties:
+        counts:
+          type: object
+          properties:
+            drivers:
+              type: integer
+            teams:
+              type: integer
+            races:
+              type: integer
+            circuits:
+              type: integer
+        races:
+          type: object
+          properties:
+            completed:
+              type: integer
+            upcoming:
+              type: integer
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+        uptimeSeconds:
+          type: number
+        database:
+          type: string
+          example: up
+        schemaVersion:
+          type: string
+          example: 003_triggers
+        version:
+          type: string
+          example: 1.0.0
+    Season:
+      type: object
+      properties:
+        id:
+          type: integer
+        year:
+          type: integer
+        name:
+          type: string
+        isCurrent:
+          type: boolean
+        raceCount:
+          type: integer
+        sprintCount:
+          type: integer
+    SeasonList:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Season'
+    PageMeta:
+      type: object
+      required:
+      - page
+      - limit
+      - total
+      - pages
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        pages:
+          type: integer
+        filters:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Distinct values for the filter dropdowns of that page.

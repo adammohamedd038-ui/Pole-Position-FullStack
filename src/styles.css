@@ -1,0 +1,587 @@
+/* You can 
+/* ========================================
+   POLE POSITION - GLOBAL STYLES
+======================================== */
+
+/* 1. Global Reset */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background-color: #111114;
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+}
+
+/* 2. Main Colors */
+:root {
+  --color-primary: #e10600;
+  --color-primary-hover: #b80500;
+
+  --color-background: #111114;
+  --color-surface: #1c1c22;
+  --color-surface-hover: #27272f;
+
+  --color-text: #ffffff;
+  --color-text-muted: #b8b8c0;
+  --color-border: #33333b;
+
+  --container-width: 1200px;
+  --transition: 0.25s ease;
+}
+
+/* 3. Angular Root */
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+}
+
+/* 4. Links */
+a {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--transition),
+              background-color var(--transition),
+              border-color var(--transition);
+}
+
+a:hover {
+  color: var(--color-primary);
+}
+
+/* 5. Headings */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--color-text);
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+/* 6. Paragraphs */
+p {
+  color: var(--color-text-muted);
+  margin-bottom: 12px;
+}
+
+/* 7. Buttons */
+button {
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color var(--transition),
+              transform var(--transition);
+}
+
+button:hover {
+  transform: translateY(-2px);
+}
+
+/* 8. Inputs and Forms */
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 12px 14px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font: inherit;
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #a0a0aa;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+/* 9. Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--color-surface);
+}
+
+th,
+td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+th {
+  background-color: #25252c;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+td {
+  color: var(--color-text-muted);
+}
+
+tbody tr:hover {
+  background-color: var(--color-surface-hover);
+}
+
+/* 10. Shared Page Layout */
+.page-header,
+.driver-profile-header,
+.team-profile-header,
+.race-profile-header,
+.circuit-profile-header {
+  padding: 70px 24px;
+  text-align: center;
+  background: linear-gradient(
+    135deg,
+    #1c1c22 0%,
+    #111114 70%
+  );
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-header > p:first-child,
+.driver-profile-header > p:first-child,
+.team-profile-header > p:first-child,
+.race-profile-header > p:first-child,
+.circuit-profile-header > p:first-child {
+  color: var(--color-primary);
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.page-header p,
+.driver-profile-header p,
+.team-profile-header p,
+.race-profile-header p,
+.circuit-profile-header p {
+  max-width: 750px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 11. Shared Sections */
+.home-page,
+.drivers-page,
+.driver-details-page,
+.teams-page,
+.team-details-page,
+.races-page,
+.race-details-page,
+.circuits-page,
+.circuit-details-page {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.explore-section,
+.featured-section,
+.join-section,
+.drivers-controls,
+.drivers-list,
+.teams-controls,
+.teams-list,
+.races-controls,
+.race-calendar,
+.circuits-controls,
+.circuits-list,
+.driver-statistics,
+.driver-information,
+.driver-results,
+.driver-comments,
+.team-statistics,
+.team-drivers,
+.team-information,
+.team-results,
+.team-comments,
+.race-information,
+.race-schedule,
+.race-results,
+.race-comments,
+.circuit-statistics,
+.circuit-information,
+.circuit-record,
+.circuit-races,
+.no-results {
+  width: min(100% - 48px, var(--container-width));
+  margin: 0 auto;
+  padding: 48px 0;
+}
+
+/* 12. Shared Grids */
+.explore-grid,
+.featured-grid,
+.drivers-grid,
+.teams-grid,
+.races-grid,
+.circuits-grid,
+.statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+}
+
+/* 13. Shared Cards */
+.explore-card,
+.driver-card,
+.team-card,
+.race-card,
+.circuit-card,
+.stat-card {
+  padding: 24px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  transition: transform var(--transition),
+              border-color var(--transition),
+              background-color var(--transition);
+}
+
+.explore-card:hover,
+.driver-card:hover,
+.team-card:hover,
+.race-card:hover,
+.circuit-card:hover,
+.stat-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--color-primary);
+  background-color: var(--color-surface-hover);
+}
+
+/* 14. Shared Action Links */
+.explore-card a,
+.driver-card a,
+.team-card a,
+.race-card a,
+.circuit-card a,
+.hero-actions a,
+.join-section a,
+.driver-profile-actions a,
+.team-actions a,
+.race-profile-header > a,
+.circuit-profile-header > a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 18px;
+  background-color: var(--color-primary);
+  color: var(--color-text);
+  border-radius: 5px;
+  font-weight: 700;
+}
+
+.explore-card a:hover,
+.driver-card a:hover,
+.team-card a:hover,
+.race-card a:hover,
+.circuit-card a:hover,
+.hero-actions a:hover,
+.join-section a:hover,
+.driver-profile-actions a:hover,
+.team-actions a:hover,
+.race-profile-header > a:hover,
+.circuit-profile-header > a:hover {
+  background-color: var(--color-primary-hover);
+  color: var(--color-text);
+}
+
+/* 15. Search and Filters */
+.drivers-controls,
+.teams-controls,
+.races-controls,
+.circuits-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 20px;
+}
+
+.drivers-controls h2,
+.teams-controls h2,
+.races-controls h2,
+.circuits-controls h2 {
+  width: 100%;
+}
+
+.search-box,
+.filter-box {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* 16. Statistics */
+.stat-card {
+  text-align: center;
+}
+
+.stat-card h3 {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+}
+
+.stat-card p {
+  color: var(--color-primary);
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 0;
+}
+
+/* 17. Information Lists */
+.information-list {
+  padding: 24px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.information-list p {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.information-list p:last-child {
+  border-bottom: none;
+}
+
+.information-list strong {
+  color: var(--color-text);
+}
+
+/* 18. Driver and Team Actions */
+.driver-profile-actions,
+.team-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.driver-profile-actions button,
+.team-actions button {
+  margin-top: 12px;
+  padding: 10px 18px;
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+}
+
+/* 19. Empty States */
+.no-results {
+  text-align: center;
+}
+
+.no-results h2 {
+  color: var(--color-primary);
+}
+
+/* 20. Responsive Design */
+@media (max-width: 900px) {
+  .explore-grid,
+  .featured-grid,
+  .drivers-grid,
+  .teams-grid,
+  .races-grid,
+  .circuits-grid,
+  .statistics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page-header,
+  .driver-profile-header,
+  .team-profile-header,
+  .race-profile-header,
+  .circuit-profile-header {
+    padding: 52px 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .explore-grid,
+  .featured-grid,
+  .drivers-grid,
+  .teams-grid,
+  .races-grid,
+  .circuits-grid,
+  .statistics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .explore-section,
+  .featured-section,
+  .join-section,
+  .drivers-controls,
+  .drivers-list,
+  .teams-controls,
+  .teams-list,
+  .races-controls,
+  .race-calendar,
+  .circuits-controls,
+  .circuits-list,
+  .driver-statistics,
+  .driver-information,
+  .driver-results,
+  .driver-comments,
+  .team-statistics,
+  .team-drivers,
+  .team-information,
+  .team-results,
+  .team-comments,
+  .race-information,
+  .race-schedule,
+  .race-results,
+  .race-comments,
+  .circuit-statistics,
+  .circuit-information,
+  .circuit-record,
+  .circuit-races,
+  .no-results {
+    width: calc(100% - 32px);
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  .page-header,
+  .driver-profile-header,
+  .team-profile-header,
+  .race-profile-header,
+  .circuit-profile-header {
+    padding: 40px 16px;
+  }
+
+  th,
+  td {
+    padding: 10px;
+    font-size: 0.85rem;
+  }
+}
+
+/* 21. Accessibility */
+:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none !important;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -80px;
+  z-index: 10;
+  padding: 10px 16px;
+  background: #ffffff;
+  color: #111114;
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+/* Brighter red for small text on dark backgrounds (WCAG AA contrast) */
+a:hover,
+.hero-content > p:first-child,
+.page-header > p:first-child,
+.driver-profile-header > p:first-child,
+.team-profile-header > p:first-child,
+.race-profile-header > p:first-child,
+.circuit-profile-header > p:first-child,
+.driver-basic-info > p:first-child,
+.team-basic-info > p:first-child {
+  color: #ff5c54 !important;
+}
+
+.explore-card a:hover, .driver-card a:hover, .team-card a:hover, .race-card a:hover,
+.circuit-card a:hover, .hero-actions a:hover, .join-section a:hover {
+  color: #ffffff !important;
+}
+
+.information-list a,
+td a {
+  text-decoration: underline;
+}
+
+.state {
+  text-align: center;
+  padding: 48px 16px;
+}
+
+.table-wrap,
+.race-schedule,
+.race-results,
+.circuit-races {
+  overflow-x: auto;
+}
+
+.circuit-comments {
+  width: min(100% - 48px, var(--container-width));
+  margin: 0 auto;
+  padding: 48px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

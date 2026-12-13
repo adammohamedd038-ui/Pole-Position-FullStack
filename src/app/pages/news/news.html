@@ -1,0 +1,48 @@
+<div class="news">
+  <h1>Latest News</h1>
+  @if (auth.isStaff()) {
+    <section class="card">
+      <h2>New Post</h2>
+      <label for="image">Image</label>
+      <input #file id="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp" (change)="pickImage(file)">
+      <label for="caption">Caption</label>
+      <textarea id="caption" rows="3" maxlength="500" [(ngModel)]="caption"></textarea>
+      <button type="button" (click)="publish(file)" [disabled]="busy()">{{ busy() ? 'Publishing...' : 'Publish' }}</button>
+    </section>
+  }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+  @if (list.error()) {
+    <p role="alert">{{ list.error() }} <button type="button" (click)="load()">Try again</button></p>
+  } @else if (list.loading() && list.items().length === 0) {
+    <p class="loading" role="status">Loading news...</p>
+  }
+
+  @for (post of list.items(); track post.id) {
+    <article class="card">
+      @if (post.image) { <img [src]="post.image" [alt]="post.caption"> }
+      <p>{{ post.caption }}</p>
+      @if (post.author) { <small>By {{ post.author }}</small> }
+
+      <button type="button" (click)="toggleLike(post)" [disabled]="!auth.user"
+              [attr.aria-pressed]="post.likedByMe" [attr.aria-label]="'Like, ' + post.likes + ' likes'">
+        {{ post.likedByMe ? '❤️' : '🤍' }} {{ post.likes }}
+      </button>
+      @if (auth.isStaff()) {
+        <button type="button" (click)="remove(post.id)">Delete</button>
+        <label class="swap">
+          Change image
+          <input #swap type="file" accept="image/png,image/jpeg,image/gif,image/webp" (change)="changeImage(post, swap)">
+        </label>
+      }
+
+      <app-comments [key]="'news-' + post.id" />
+    </article>
+  } @empty {
+    @if (!list.loading() && !list.error()) { <p>No news yet.</p> }
+  }
+
+  @if (list.total() > size) {
+    <app-pagination [page]="page" [total]="list.total()" [size]="size" (pageChange)="page = $event; load()" />
+  }
+</div>

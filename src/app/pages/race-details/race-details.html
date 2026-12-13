@@ -1,0 +1,80 @@
+<section class="race-details-page">
+@if (race(); as item) {
+  <section class="race-profile-header">
+    @if (item.imageUrl) { <img class="profile-photo" [src]="item.imageUrl" [alt]="item.name"> }
+    <p>FORMULA 1 GRAND PRIX</p>
+    <h1>{{ item.name }}</h1>
+    <h2>{{ item.circuit }}</h2>
+    <p>Location: {{ item.location }}</p>
+    <a routerLink="/races">Back to Race Calendar</a>
+  </section>
+
+  <section class="race-information">
+    <h2>RACE INFORMATION</h2>
+    <div class="information-list">
+      <p><strong>Round:</strong> {{ item.round }}</p>
+      <p><strong>Circuit:</strong> @if (item.circuitId) { <a [routerLink]="['/circuits', item.circuitId]">{{ item.circuit }}</a> } @else { {{ item.circuit }} }</p>
+      <p><strong>Location:</strong> {{ item.location }}</p>
+      <p><strong>Race Date:</strong> {{ item.date | date: 'longDate' }}</p>
+      <p><strong>Status:</strong> {{ status() }}</p>
+    </div>
+  </section>
+
+  <section class="race-results">
+    <h2>RACE RESULTS</h2>
+    @if (results().length > 0) {
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Race results">
+        <table>
+          <thead><tr><th scope="col">Pos</th><th scope="col">Driver</th><th scope="col">Points</th></tr></thead>
+          <tbody>
+            @for (r of results(); track r.driverId) {
+              <tr><td>{{ r.position }}</td><td><a [routerLink]="['/drivers', r.driverId]">{{ r.driver }}</a></td><td>{{ r.points }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p>No results have been published for this race yet.</p>
+    }
+
+    @if (auth.isStaff()) {
+      <form class="results-form" (submit)="$event.preventDefault(); publish()">
+        <h3>Publish results</h3>
+        <p>Choose the drivers in finishing order. Points are added to the drivers and teams automatically (publishing again corrects them).</p>
+        @for (row of rows; track $index) {
+          <div class="result-row">
+            <label [for]="'position-' + $index">P{{ $index + 1 }}</label>
+            <select [id]="'position-' + $index" [ngModel]="rows[$index]" (ngModelChange)="setRow($index, $event)" [ngModelOptions]="{ standalone: true }">
+              <option [ngValue]="0">- not classified -</option>
+              @for (d of drivers(); track d.id) {
+                <option [ngValue]="d.id">{{ d.name }}</option>
+              }
+            </select>
+          </div>
+        }
+        <button type="submit" [disabled]="busy()">{{ busy() ? 'Publishing...' : 'Publish results' }}</button>
+        <p role="status">{{ message() }}</p>
+      </form>
+    }
+  </section>
+
+  <section class="race-comments">
+    <h2>RACE DISCUSSION</h2>
+    <p>Share your thoughts about this Grand Prix.</p>
+    <app-comments [key]="'race-' + item.id" />
+  </section>
+} @else if (state() === 'loading') {
+  <p class="loading" role="status">Loading race...</p>
+} @else if (state() === 'error') {
+  <section class="no-results" role="alert">
+    <h1>Could not load this race</h1>
+    <p>{{ error() }}</p>
+    <p><a routerLink="/races">Back</a></p>
+  </section>
+} @else {
+  <section class="no-results">
+    <h1>Race not found</h1>
+    <p><a routerLink="/races">Back to races</a></p>
+  </section>
+}
+</section>

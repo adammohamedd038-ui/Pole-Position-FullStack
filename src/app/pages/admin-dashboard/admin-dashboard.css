@@ -1,0 +1,38 @@
+:host { display: block; background: #0f0f14; color: #f5f5f5; }
+.dashboard { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+h1, h2, h3, p { margin: 0 0 6px; }
+
+.dashboard-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+.admin-badge { background: #b80500; padding: 8px 16px; border-radius: 20px; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.stat-card, .panel { background: #1b1b24; border-radius: 10px; padding: 20px; }
+.stat-card { display: flex; align-items: center; gap: 16px; border-top: 4px solid #e10600; }
+.stat-icon { font-size: 2rem; }
+
+.content-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin: 16px 0; }
+.race-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #33333f; }
+.completed { color: #4ade80; }
+.upcoming { color: #facc15; }
+
+.activity { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; background: #e10600; }
+
+.management-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+.management-grid a { background: #b80500; color: #fff; text-align: center; padding: 14px; border-radius: 6px; text-decoration: none; }
+.management-grid a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.charts-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+.charts-grid .panel { min-width: 0; }
+.chart-box { position: relative; height: 320px; }
+
+@media (max-width: 800px) { .content-grid, .charts-grid { grid-template-columns: 1fr; } }
+/* Override the shared .stat-card styles inside the dashboard */
+.stats-grid .stat-card { text-align: left; }
+.stats-grid .stat-card h2 { color: #fff; margin: 0; }
+.stats-grid .stat-card p { color: #c8c8ce; font-size: 1rem; font-weight: 600; margin: 0; }
+
+/* Background jobs panel: one action button, same look as the quick links */
+.management button { margin-top: 12px; padding: 14px 20px; background: #b80500; color: #fff; border: none; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+.management button:disabled { opacity: 0.7; cursor: progress; }
+.management button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.management p[role='status'] { margin-top: 10px; color: #c8c8ce; }

@@ -1,0 +1,66 @@
+# Render blueprint for the API only.
+#
+# The Angular app is hosted separately (Vercel or Netlify, see deploy/vercel.json
+# and deploy/netlify.toml), so this service answers /api/v1 and the Socket.IO
+# feed and nothing else. If you would rather host everything on Render, set
+# SERVE_WEB=1 and drop the separate frontend: the same Express service then
+# serves the built Angular files from backend/public-web (see the deploy kit).
+services:
+  - type: web
+    name: pole-position-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_WEB
+        value: '0'
+      # The refresh cookie is httpOnly + Secure + SameSite=None in production, so it
+      # works across the Vercel/Netlify domain and this one over HTTPS.
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JOBS_TOKEN
+        generateValue: true
+      - key: ENABLE_JOBS
+        value: 'false'
+      # Fill these in the Render dashboard (they are secrets):
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_SSL
+        sync: false
+      - key: DB_SSL_CA
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_MODE
+        sync: false
+      - key: MAIL_DEMO_TO
+        sync: false

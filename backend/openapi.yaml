@@ -1,0 +1,515 @@
+openapi: 3.0.3
+info:
+  title: Pole Position API
+  version: 1.0.0
+  description: |
+    Angular-facing API for Pole Position, using MySQL or MariaDB. The current season defaults to the one marked is_current.
+    Authenticate with POST /auth/login, then press "Authorize" and paste the accessToken.
+    Roles: **user** (default), **staff** (create/update content, publish news and results), **admin** (everything, including delete and user management).
+    Live notifications are pushed by Socket.IO (path `/socket.io`): a connected page listens for the `notification` event and receives `{ id, kind, message, createdAt }`.
+servers:
+  - url: /api/v1
+tags:
+  - name: Auth
+  - name: Catalog
+  - name: Races
+  - name: News
+  - name: Community
+  - name: Admin
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ImageUpload:
+      type: object
+      required: [image]
+      properties:
+        image: { type: string, format: binary, description: PNG, JPEG, GIF or WEBP up to 2MB }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            message: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [admin, staff, user] }
+    Driver:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        number: { type: integer }
+        team: { type: string }
+        teamId: { type: integer, nullable: true, readOnly: true }
+        country: { type: string }
+        points: { type: number }
+    Team:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        country: { type: string }
+        points: { type: number }
+    Race:
+      type: object
+      properties:
+        id: { type: integer }
+        round: { type: integer }
+        name: { type: string }
+        circuit: { type: string }
+        circuitId: { type: integer, readOnly: true }
+        location: { type: string }
+        date: { type: string, example: '2026-03-08' }
+    Circuit:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        location: { type: string }
+        country: { type: string }
+        type: { type: string }
+  parameters:
+    page: { name: page, in: query, schema: { type: integer, default: 1 } }
+    size: { name: size, in: query, schema: { type: integer, default: 10, maximum: 100 } }
+    q: { name: q, in: query, description: Search text, schema: { type: string } }
+    sort: { name: sort, in: query, schema: { type: string } }
+    season: { name: season, in: query, description: Season year, schema: { type: integer, example: 2027 } }
+    order: { name: order, in: query, schema: { type: string, enum: [asc, desc] } }
+    id: { name: id, in: path, required: true, schema: { type: integer } }
+  responses:
+    Unauthorized: { description: Missing or invalid token, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Role not allowed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Invalid: { description: Validation failed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create an account (role is always "user")
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string }
+                password: { type: string, description: Min 8 chars with upper, lower and a number }
+      responses:
+        '201': { description: Account created. Returns accessToken and sets the httpOnly refresh cookie }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '409': { description: Email already registered }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: admin@pole.test }
+                password: { type: string, example: Admin123! }
+      responses:
+        '200': { description: Returns accessToken (15 min) and sets the refresh cookie }
+        '401': { description: Wrong email or password }
+        '429': { description: Too many attempts }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Get a new access token (rotates the refresh cookie)
+      responses:
+        '200': { description: New accessToken }
+        '401': { description: Missing, expired or reused refresh token }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out (revokes the refresh token)
+      responses:
+        '204': { description: Logged out }
+  /auth/me:
+    get:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Current user
+      responses:
+        '200': { description: The user, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /seasons:
+    get:
+      tags: [Catalog]
+      summary: List the installed seasons
+      responses:
+        '200': { description: "Array of { year, name, isCurrent }" }
+  /drivers:
+    get:
+      tags: [Catalog]
+      summary: List drivers (paginated)
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/season'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/q'
+        - { name: team, in: query, schema: { type: string } }
+        - { name: country, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/order'
+      responses:
+        '200': { description: "{ data, page, size, total, totalPages }" }
+    post:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Create a driver (staff, admin)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Driver' } } }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Duplicate car number }
+  /drivers/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Catalog]
+      summary: One driver
+      responses:
+        '200': { description: The driver }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Update a driver (staff, admin)
+      responses:
+        '200': { description: Updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Delete a driver (admin only)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /drivers/{id}/image:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Upload the driver photo (staff, admin). Cloudinary when CLOUDINARY_URL is set, otherwise /uploads
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { $ref: '#/components/schemas/ImageUpload' } } }
+      responses:
+        '200': { description: The driver with imageUrl }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { description: Image too large }
+  /teams:
+    get:
+      tags: [Catalog]
+      summary: List teams (same query parameters as drivers, filter by country)
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/season'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/q'
+      responses:
+        '200': { description: Paginated teams }
+    post:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Create a team (staff, admin)
+      responses:
+        '201': { description: Created }
+  /teams/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { tags: [Catalog], summary: One team, responses: { '200': { description: The team }, '404': { $ref: '#/components/responses/NotFound' } } }
+    put: { tags: [Catalog], security: [{ bearerAuth: [] }], summary: Update a team (staff, admin), responses: { '200': { description: Updated } } }
+    delete: { tags: [Catalog], security: [{ bearerAuth: [] }], summary: Delete a team (admin only), responses: { '204': { description: Deleted } } }
+  /teams/{id}/image:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Upload the team logo (staff, admin)
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { $ref: '#/components/schemas/ImageUpload' } } }
+      responses:
+        '200': { description: The team with imageUrl }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /circuits:
+    get:
+      tags: [Catalog]
+      summary: List circuits (filter by country and type)
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/q'
+      responses:
+        '200': { description: Paginated circuits }
+    post:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Create a circuit (staff, admin)
+      responses:
+        '201': { description: Created }
+  /circuits/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { tags: [Catalog], summary: One circuit, responses: { '200': { description: The circuit }, '404': { $ref: '#/components/responses/NotFound' } } }
+    put: { tags: [Catalog], security: [{ bearerAuth: [] }], summary: Update a circuit (staff, admin), responses: { '200': { description: Updated } } }
+    delete: { tags: [Catalog], security: [{ bearerAuth: [] }], summary: Delete a circuit (admin only; 409 if a race uses it), responses: { '204': { description: Deleted }, '409': { description: Circuit is used by races } } }
+  /circuits/{id}/image:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Catalog]
+      security: [{ bearerAuth: [] }]
+      summary: Upload the circuit picture (staff, admin). Needs the Task 4 SQL upgrade
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { $ref: '#/components/schemas/ImageUpload' } } }
+      responses:
+        '200': { description: The circuit with imageUrl }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /races:
+    get:
+      tags: [Races]
+      summary: List races
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/season'
+        - $ref: '#/components/parameters/size'
+        - $ref: '#/components/parameters/q'
+        - { name: circuit, in: query, schema: { type: string } }
+        - { name: location, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [Completed, Upcoming] } }
+      responses:
+        '200': { description: Paginated races }
+    post:
+      tags: [Races]
+      security: [{ bearerAuth: [] }]
+      summary: Create a race (staff, admin). Sends a live notification
+      responses:
+        '201': { description: Created }
+  /races/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get: { tags: [Races], summary: One race, responses: { '200': { description: The race }, '404': { $ref: '#/components/responses/NotFound' } } }
+    put: { tags: [Races], security: [{ bearerAuth: [] }], summary: Update a race (staff, admin), responses: { '200': { description: Updated } } }
+    delete: { tags: [Races], security: [{ bearerAuth: [] }], summary: Delete a race (admin only), responses: { '204': { description: Deleted } } }
+  /races/{id}/image:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [Races]
+      security: [{ bearerAuth: [] }]
+      summary: Upload the race picture (staff, admin). Needs the Task 4 SQL upgrade
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { $ref: '#/components/schemas/ImageUpload' } } }
+      responses:
+        '200': { description: The race with imageUrl }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /races/{id}/results:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      tags: [Races]
+      summary: Results of a race
+      responses:
+        '200': { description: Ordered results }
+    post:
+      tags: [Races]
+      security: [{ bearerAuth: [] }]
+      summary: Publish results (staff, admin). Updates driver and team points in one transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                results:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      driverId: { type: integer }
+                      position: { type: integer }
+      responses:
+        '201': { description: Results saved }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /standings:
+    get:
+      tags: [Races]
+      summary: Driver and constructor championship tables
+      parameters: [{ name: limit, in: query, schema: { type: integer, default: 10 } }]
+      responses:
+        '200': { description: "{ drivers: [...], teams: [...] }" }
+  /news:
+    get:
+      tags: [News]
+      summary: News feed (send a token to get likedByMe)
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/size'
+      responses:
+        '200': { description: Paginated posts with likes and commentCount }
+    post:
+      tags: [News]
+      security: [{ bearerAuth: [] }]
+      summary: Publish a post with an image (staff, admin). Image stored in Cloudinary
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [caption, image]
+              properties:
+                caption: { type: string }
+                image: { type: string, format: binary, description: PNG JPEG GIF or WEBP up to 2MB }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { description: Image too large }
+  /news/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    delete: { tags: [News], security: [{ bearerAuth: [] }], summary: Delete a post (staff, admin), responses: { '204': { description: Deleted } } }
+  /news/{id}/image:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [News]
+      security: [{ bearerAuth: [] }]
+      summary: Replace the image of an existing post (staff, admin, or its author)
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { $ref: '#/components/schemas/ImageUpload' } } }
+      responses:
+        '200': { description: The post with the new image }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /news/{id}/like:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      tags: [News]
+      security: [{ bearerAuth: [] }]
+      summary: Like or unlike a post (toggle)
+      responses:
+        '200': { description: "{ liked, likes }" }
+  /comments:
+    get:
+      tags: [Community]
+      summary: Comments of a page, for example key=news-3
+      parameters: [{ name: key, in: query, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: List of comments }
+    post:
+      tags: [Community]
+      security: [{ bearerAuth: [] }]
+      summary: Add a comment (HTML is removed)
+      responses:
+        '201': { description: Created }
+  /comments/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    delete:
+      tags: [Community]
+      security: [{ bearerAuth: [] }]
+      summary: Delete a comment (owner, staff or admin)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /meta/filters:
+    get:
+      tags: [Catalog]
+      summary: Values for the filter menus (teams, countries, locations, circuit types)
+      responses:
+        '200': { description: "{ teams, driverCountries, teamCountries, raceLocations, circuitCountries, circuitTypes }" }
+  /favorites:
+    get:
+      tags: [Community]
+      security: [{ bearerAuth: [] }]
+      summary: My favorite drivers and teams
+      responses:
+        '200': { description: "{ drivers: [...], teams: [...] }" }
+  /favorites/{driverId}:
+    parameters: [{ name: driverId, in: path, required: true, schema: { type: integer } }]
+    put: { tags: [Community], security: [{ bearerAuth: [] }], summary: Add a favorite driver, responses: { '200': { description: Added } } }
+    delete: { tags: [Community], security: [{ bearerAuth: [] }], summary: Remove a favorite driver, responses: { '204': { description: Removed } } }
+  /favorites/teams/{teamId}:
+    parameters: [{ name: teamId, in: path, required: true, schema: { type: integer } }]
+    put: { tags: [Community], security: [{ bearerAuth: [] }], summary: Add a favorite team, responses: { '200': { description: Added }, '404': { $ref: '#/components/responses/NotFound' } } }
+    delete: { tags: [Community], security: [{ bearerAuth: [] }], summary: Remove a favorite team, responses: { '204': { description: Removed } } }
+  /notifications:
+    get:
+      tags: [Community]
+      summary: Latest 20 notifications (new ones arrive live on /ws)
+      responses:
+        '200': { description: List }
+  /dashboard:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Analytics for the admin dashboard (staff, admin)
+      responses:
+        '200': { description: Totals, race status, team points, recent races, users by role, recent activity }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /dashboard/jobs/{name}:
+    post:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Run a background job now (admin). name is race-reminders or weekly-digest
+      parameters: [{ name: name, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Job result }
+  /users:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: List users (admin)
+      responses:
+        '200': { description: Paginated users }
+  /users/{id}/role:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Change a user's role (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string, enum: [admin, staff, user] }
+      responses:
+        '200': { description: Updated user }

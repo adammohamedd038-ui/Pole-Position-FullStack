@@ -1,0 +1,289 @@
+
+/* HOME PAGE */
+
+.home-page {
+  background-color: #111114;
+  color: #ffffff;
+}
+
+/* HERO SECTION */
+.hero {
+  position: relative;
+  min-height: 560px;
+  display: flex;
+  align-items: center;
+  padding: 80px max(24px, calc((100% - 1200px) / 2)) 96px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(17, 17, 20, 0.97) 0%,
+      rgba(17, 17, 20, 0.88) 38%,
+      rgba(17, 17, 20, 0.35) 72%,
+      rgba(17, 17, 20, 0.15) 100%
+    ),
+    url('/images/f1/f1-hero-ferrari-silverstone.jpg') center / cover no-repeat,
+    #24242b;
+  border-bottom: 3px solid #e10600;
+}
+
+.hero-credit {
+  position: absolute;
+  right: 18px;
+  bottom: 10px;
+  max-width: 60%;
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  text-align: right;
+  color: #d8d8de;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.hero-content {
+  max-width: 750px;
+}
+
+.hero-content > p:first-child {
+  color: #e10600;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 4px;
+  margin-bottom: 20px;
+}
+
+.hero-content h1 {
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  margin-bottom: 24px;
+}
+
+.hero-content h1 span {
+  display: block;
+  color: #e10600;
+}
+
+.hero-content > p:nth-of-type(2) {
+  max-width: 600px;
+  font-size: 1.1rem;
+  line-height: 1.8;
+  margin-bottom: 28px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.hero-actions a {
+  margin-top: 0;
+}
+
+/* EXPLORE SECTION */
+.explore-section > h2,
+.featured-section > h2 {
+  position: relative;
+  padding-left: 16px;
+  border-left: 4px solid #e10600;
+}
+
+.explore-section > p,
+.featured-section > p {
+  margin-top: 12px;
+}
+
+/* EXPLORE CARDS */
+.explore-card {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.explore-card h3 {
+  font-size: 1.4rem;
+}
+
+.explore-card p {
+  flex: 1;
+}
+
+/* FEATURED DRIVERS */
+.featured-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.driver-card {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  border-top: 3px solid #e10600;
+}
+
+.driver-card h3 {
+  font-size: 1.5rem;
+}
+
+.driver-card p {
+  flex: 1;
+}
+
+/* REAL F1 MOMENTS GALLERY */
+.gallery-section {
+  width: min(100% - 48px, var(--container-width));
+  margin: 0 auto;
+  padding: 48px 0;
+}
+
+.gallery-section > h2 {
+  position: relative;
+  padding-left: 16px;
+  border-left: 4px solid #e10600;
+}
+
+.gallery-section > p {
+  margin-top: 12px;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.gallery-card {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  transition: transform var(--transition), border-color var(--transition);
+}
+
+.gallery-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--color-primary);
+}
+
+.gallery-card img {
+  display: block;
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+}
+
+.gallery-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+}
+
+.gallery-card .tag {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #2a2a33;
+  color: #e10600;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.gallery-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.gallery-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.gallery-card .credit {
+  font-size: 0.75rem;
+  color: #9a9aa4;
+}
+
+.gallery-credit {
+  margin-top: 22px;
+  font-size: 0.8rem;
+  color: #9a9aa4;
+}
+
+.gallery-credit code {
+  font-size: 0.8rem;
+  color: #d8d8de;
+}
+
+/* CALL TO ACTION */
+.join-section {
+  width: 100%;
+  max-width: none;
+  padding: 70px 24px;
+  text-align: center;
+  background: linear-gradient(135deg, #26262d, #151519);
+  border-top: 1px solid #33333b;
+}
+
+.join-section h2 {
+  max-width: 800px;
+  margin: 0 auto 20px;
+}
+
+.join-section p {
+  margin-bottom: 20px;
+}
+
+.join-section a {
+  margin-top: 8px;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .hero {
+    min-height: 460px;
+    padding: 50px 24px 40px;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(17, 17, 20, 0.94) 0%,
+        rgba(17, 17, 20, 0.86) 45%,
+        rgba(17, 17, 20, 0.6) 100%
+      ),
+      url('/images/f1/f1-hero-ferrari-silverstone.jpg') center / cover no-repeat,
+      #24242b;
+  }
+
+  .hero-content > p:nth-of-type(2) {
+    font-size: 1rem;
+  }
+
+  .featured-grid,
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-card img {
+    height: 200px;
+  }
+
+  .hero-credit {
+    position: static;
+    max-width: none;
+    margin-top: 26px;
+    text-align: left;
+  }
+
+  .join-section {
+    padding: 48px 20px;
+  }
+}

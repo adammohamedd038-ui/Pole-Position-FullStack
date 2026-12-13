@@ -1,0 +1,28 @@
+<section class="auth-page">
+  <figure class="auth-photo">
+    <img
+      src="/images/f1/f1-login-mclaren.jpg"
+      alt="The McLaren Formula 1 car of Oscar Piastri on track at the 2024 Dutch Grand Prix"
+      width="1200"
+      height="675"
+    >
+    <figcaption>Oscar Piastri, McLaren, 2024 Dutch Grand Prix. Photo: Steffen Pr&ouml;&szlig;dorf / CC BY-SA 4.0, via Wikimedia Commons</figcaption>
+  </figure>
+
+  <form class="auth" #f="ngForm" (ngSubmit)="submit()" novalidate>
+    <h1>Login</h1>
+
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" [(ngModel)]="email" #emailBox="ngModel" required pattern="[^@ ]+@[^@ ]+[.][^@ ]+" autocomplete="email">
+    @if (emailBox.touched && emailBox.invalid) { <p role="alert">Enter a valid email.</p> }
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" [(ngModel)]="password" #passwordBox="ngModel" required autocomplete="current-password">
+    @if (passwordBox.touched && passwordBox.invalid) { <p role="alert">Password is required.</p> }
+
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+
+    <button type="submit" [disabled]="f.invalid || busy()">{{ busy() ? 'Please wait...' : 'Login' }}</button>
+    <a routerLink="/signup">Create account</a>
+  </form>
+</section>

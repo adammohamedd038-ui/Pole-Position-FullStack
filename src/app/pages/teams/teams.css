@@ -1,0 +1,142 @@
+/* TEAMS PAGE */
+
+.teams-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px 24px 70px;
+  color: #ffffff;
+}
+
+/* PAGE HEADER */
+
+.teams-page .page-header {
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #33333b;
+}
+
+.teams-page .page-header h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.teams-page .page-header p {
+  color: #b8b8c0;
+  line-height: 1.7;
+}
+
+/* SEARCH AND FILTERS */
+
+.teams-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 32px;
+  padding: 20px;
+  background: #1c1c22;
+  border: 1px solid #33333b;
+  border-radius: 10px;
+}
+
+.teams-controls input,
+.teams-controls select {
+  flex: 1;
+  min-width: 200px;
+  padding: 13px 16px;
+  color: #ffffff;
+  background: #111114;
+  border: 1px solid #41414b;
+  border-radius: 6px;
+  outline: none;
+}
+
+.teams-controls input:focus,
+.teams-controls select:focus {
+  border-color: #e10600;
+}
+
+/* TEAMS GRID */
+
+.teams-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+/* TEAM CARD */
+
+.teams-grid .team-card {
+  min-height: 230px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  background: linear-gradient(145deg, #292930, #19191e);
+  border: 1px solid #33333b;
+  border-top: 4px solid #e10600;
+  border-radius: 8px;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.teams-grid .team-card:hover {
+  transform: translateY(-5px);
+  border-color: #e10600;
+}
+
+.teams-grid .team-card h2,
+.teams-grid .team-card h3 {
+  margin-bottom: 12px;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.teams-grid .team-card p {
+  color: #b8b8c0;
+  line-height: 1.7;
+}
+
+.teams-grid .team-card a {
+  margin-top: 18px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+  .teams-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .teams-page {
+    padding: 32px 16px 50px;
+  }
+
+  .teams-controls {
+    padding: 14px;
+  }
+
+  .teams-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .teams-grid .team-card {
+    min-height: 190px;
+  }
+}
+/* Team logo uploaded from Manage: a wide box, and the whole logo is shown
+   (contain, never cropped or stretched) whatever its shape. */
+.card-logo {
+  width: 100%;
+  height: 210px;
+  object-fit: contain;
+  object-position: center;
+  padding: 12px;
+  background: #111114;
+  border-radius: 6px;
+  border: 1px solid #33333b;
+  margin-bottom: 14px;
+}
